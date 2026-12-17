@@ -302,7 +302,9 @@ export interface PersistentVolumeSpec {
  */
 export interface ConfigVolumeSpec {
     /**
-     * The name of the config volume.
+     * The name of the config volume; the ConfigMap and Secret are named
+     * `<app>-<name>` and labelled with `name` as their component. An app may
+     * declare several under different names.
      * If not provided, defaults to 'config'.
      */
     name?: string;

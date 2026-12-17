@@ -34,7 +34,23 @@ export class Storage extends pulumi.ComponentResource {
     private claims = new Map<string, pulumi.Output<string>>();
     private volumes = new Map<string, kubernetes.types.input.core.v1.Volume>();
     private readonly storageRecurringJobs: StorageRecurringJobs;
-    public configFilesHash?: pulumi.Output<string>;
+    private configHashes = new Map<string, pulumi.Output<string>>();
+
+    /**
+     * Hash over every config volume's contents, for the pod's `checksum/config`
+     * annotation. One volume keeps its own hash, so an app that gains a second
+     * volume does not restart for nothing.
+     */
+    get configFilesHash(): pulumi.Output<string> | undefined {
+        const hashes = Array.from(this.configHashes.values());
+        if (hashes.length === 0) return undefined;
+        if (hashes.length === 1) return hashes[0];
+        return pulumi
+            .all(hashes)
+            .apply(list =>
+                crypto.createHash('sha256').update(list.sort().join('\n')).digest('hex'),
+            );
+    }
 
     constructor(
         private appName: string,
@@ -229,14 +245,15 @@ export class Storage extends pulumi.ComponentResource {
      * @param configVolume The config volume definition (name, files, and/or secretFiles)
      */
     addConfigVolume(configVolume: ConfigVolumeSpec) {
-        if (this.configFilesHash) throw new Error('Only one ConfigVolumeSpec supported');
-
         if (!configVolume.files && !configVolume.secretFiles) {
             throw new Error('Either files or secretFiles must be provided');
         }
 
-        this.configFilesHash = this.getConfigHash(configVolume);
         const volumeName = configVolume.name ?? 'config';
+        if (this.volumes.has(volumeName)) {
+            throw new Error(`Volume ${volumeName} already exists`);
+        }
+        this.configHashes.set(volumeName, this.getConfigHash(configVolume));
         const hasFiles = configVolume.files !== undefined;
         const hasSecretFiles = configVolume.secretFiles !== undefined;
         const fullName = `${this.appName}-${volumeName}`;
@@ -245,12 +262,12 @@ export class Storage extends pulumi.ComponentResource {
 
         if (hasFiles) {
             assert(configVolume.files);
-            this.createConfigMap(configMapName, configVolume.files);
+            this.createConfigMap(configMapName, configVolume.files, volumeName);
         }
 
         if (hasSecretFiles) {
             assert(configVolume.secretFiles);
-            this.createConfigSecret(secretName, configVolume.secretFiles);
+            this.createConfigSecret(secretName, configVolume.secretFiles, volumeName);
         }
 
         if (hasFiles && hasSecretFiles) {
@@ -277,11 +294,15 @@ export class Storage extends pulumi.ComponentResource {
         }
     }
 
-    private createConfigMap(name: string, files: Record<string, pulumi.Input<string>>) {
+    private createConfigMap(
+        name: string,
+        files: Record<string, pulumi.Input<string>>,
+        component: string,
+    ) {
         new ConfigMap(
             `${name}-cm`,
             {
-                metadata: this.createMetadata(name),
+                metadata: this.createMetadata(name, component),
                 data: files,
             },
             // Replacing a ConfigMap fails if the replacement is created before
@@ -293,22 +314,24 @@ export class Storage extends pulumi.ComponentResource {
     private createConfigSecret(
         name: string,
         files: Record<string, pulumi.Input<string>>,
+        component: string,
     ) {
         new Secret(
             `${name}-secret`,
             {
-                metadata: this.createMetadata(name),
+                metadata: this.createMetadata(name, component),
                 stringData: files,
             },
             { parent: this, deleteBeforeReplace: true },
         );
     }
 
-    private createMetadata(name: string) {
+    /** A config volume is labelled after itself, as hostPath volumes are. */
+    private createMetadata(name: string, component: string) {
         return {
             name,
             namespace: this.args.metadata.namespace,
-            labels: this.args.metadata.get().labels,
+            labels: this.args.metadata.get({ component }).labels,
         };
     }
 
