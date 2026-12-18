@@ -4,14 +4,14 @@ import * as pulumi from '@pulumi/pulumi';
 /** HMAC-signed event listener for scripts and forges; cluster-only like the API port. */
 const webhookPort = 8644;
 
-/** Webhook listener and the shared HMAC secret every route falls back to. */
+/** Webhook listener and the shared HMAC secret routes without their own fall back to. */
 export class HermesWebhook {
     public readonly port = webhookPort;
-    /** Shared HMAC secret for the webhook listener; every route falls back to it. */
-    public readonly secret: pulumi.Output<string>;
+    /** Shared HMAC secret for routes that name none; required when a route is seeded. */
+    public readonly secret?: pulumi.Output<string>;
 
     constructor(private readonly name: string) {
-        this.secret = config.requireSecret(name, 'webhook/secret');
+        this.secret = config.getSecret(name, 'webhook/secret');
     }
 
     /** `platforms.webhook` block in `config.yaml` so CLI and dashboard see it enabled. */
@@ -28,10 +28,9 @@ export class HermesWebhook {
     }
 
     envSecret(): Record<string, pulumi.Input<string>> {
-        return {
-            // One secret for the listener and every route without its own.
-            WEBHOOK_SECRET: this.secret,
-        };
+        if (!this.secret) return {};
+        // One secret for the listener and every route without its own.
+        return { WEBHOOK_SECRET: this.secret };
     }
 
     /** Full URL of one route, as the sender configures it. */

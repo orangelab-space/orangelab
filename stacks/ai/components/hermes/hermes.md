@@ -26,10 +26,6 @@ default profile monitors your cluster and chats over White Noise, and uses
 cd stacks/ai
 pulumi config set hermes:enabled true
 
-# (Required) shared HMAC secret webhook senders sign with
-SECRET=$(openssl rand -base64 32)
-pulumi config set hermes:webhook/secret "$SECRET" --secret
-
 # (Recommended) Run on a model agentgateway serves
 pulumi config set agentgateway:clients open-webui,hermes
 pulumi config set hermes:model model/default
@@ -151,11 +147,14 @@ silence is the normal outcome.
 ```sh
 # Token for the forge the agent pushes to
 pulumi config set --secret hermes:forgejo/FORGEJO_TOKEN <token>
+# Shared HMAC secret the seeded webhook route falls back to
+SECRET=$(openssl rand -base64 32)
+pulumi config set hermes:webhook/secret "$SECRET" --secret
 pulumi config set hermes:forgejo/enabled true
 ```
 
 The addon is off by default; `forgejo/enabled` seeds the webhook route and
-script, and the token is required when it is on.
+script, and the token and webhook secret are required when it is on.
 
 Mint it under **Settings → Applications → Generate new token** with the
 `write:repository` scope, from an account made for the agent rather than your own.
@@ -279,8 +278,8 @@ pulumi stack output --json | jq -r '.endpoints.cluster["hermes-webhook"]'
 pulumi config get hermes:webhook/secret
 ```
 
-The secret is `hermes:webhook/secret`, set at installation. Keep both ends on that
-value.
+The secret is `hermes:webhook/secret`, required while the `forgejo` route is
+seeded. Keep both ends on that value.
 
 Add the hook on the repository under **Settings → Webhooks → Add webhook**:
 

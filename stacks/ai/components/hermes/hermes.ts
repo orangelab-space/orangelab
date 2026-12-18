@@ -56,7 +56,7 @@ export class Hermes extends pulumi.ComponentResource {
     public readonly apiServerKey?: pulumi.Input<string>;
     /** Dashboard password, set when the bundled username/password provider is used. */
     public readonly dashboardPassword?: pulumi.Output<string>;
-    /** Shared HMAC secret for the webhook listener; every route falls back to it. */
+    /** Shared HMAC secret every webhook route falls back to; absent until configured. */
     public readonly webhookSecret?: pulumi.Output<string>;
 
     private readonly profiles: string[];
@@ -90,6 +90,12 @@ export class Hermes extends pulumi.ComponentResource {
         });
         const plugins = [...new Set(addons.flatMap(addon => addon.plugins?.() ?? []))];
         const addonValues = collectAddons(addons, plugins);
+        const seededRoutes = Object.keys(addonValues.webhookRoutes);
+        if (seededRoutes.length > 0 && !webhook.secret) {
+            throw new Error(
+                `${name}:webhook/secret must be set when a webhook route is seeded (${seededRoutes.join(', ')}).`,
+            );
+        }
         this.webhookSecret = webhook.secret;
         if (!this.app.oidc) {
             this.sessionSecret = createPassword(

@@ -303,6 +303,7 @@ config:
     #
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>
-    # (Required) Shared HMAC secret for the webhook listener and every route
-    # without its own. Senders sign with this value.
+    # Shared HMAC secret for the webhook listener and every route without its
+    # own; required when a webhook route is seeded (e.g. `forgejo/enabled`).
+    # Senders sign with this value.
     # hermes:webhook/secret: <value>
