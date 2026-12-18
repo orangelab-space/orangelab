@@ -145,13 +145,6 @@ export class Storage extends pulumi.ComponentResource {
         const labels = this.args.metadata.get({ component: volume?.component }).labels;
         const fromVolume =
             volume?.fromVolume ?? config.get(this.appName, `${prefix}fromVolume`);
-        const configuredStorageClass = config.get(this.appName, `${prefix}storageClass`);
-        if (fromVolume && configuredStorageClass) {
-            void pulumi.log.warn(
-                `${this.appName}:${prefix}storageClass is ignored when ${prefix}fromVolume is set`,
-                this,
-            );
-        }
         const recurringJobs = this.storageRecurringJobs.getVolumeArgs(volume?.name);
         const storage = new LonghornVolume(
             `${fullVolumeName}-storage`,
