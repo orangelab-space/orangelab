@@ -133,7 +133,9 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 ## Webhook routes
 
 - With `forgejo/enabled`, `forgejo` is seeded like `config.yaml`: written when
-  the volume has none, and restored by `hermes:recreateConfig true`.
+  the volume has none, and restored by `hermes:recreateConfig true`. The route
+  delivers to `log`; the agent posts its reply in the Forgejo thread, so no chat
+  platform is involved.
 - `addons/forgejo/forgejo.py` drops everything that is not a comment or a review, on a
   pull request or a plain issue, and flattens the payload into `repo`, `number`,
   `title`, `author`, `url` and `body`, which is what the route prompt reads.

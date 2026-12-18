@@ -75,10 +75,6 @@ export class Forgejo implements HermesAddon {
      * routes survive. Names no secret so Hermes falls back to `WEBHOOK_SECRET`.
      */
     webhookRoutes(): Record<string, Record<string, unknown>> {
-        const homeChannel = config.get(this.ctx.appName, 'marmot/homeChannel');
-        const deliverToChat =
-            config.requireBoolean(this.ctx.appName, 'marmot/enabled') &&
-            homeChannel !== undefined;
         return {
             [route]: {
                 description:
@@ -97,8 +93,8 @@ export class Forgejo implements HermesAddon {
                 // Repo workflow tools only; nothing that outlives the turn behind an untrusted payload.
                 toolsets: ['terminal', 'file', 'web'],
                 prompt: buildWebhookPrompt(this.url),
-                deliver: deliverToChat ? 'marmot' : 'log',
-                ...(deliverToChat ? { deliver_extra: { chat_id: homeChannel } } : {}),
+                // The thread is the only destination: the prompt posts the reply there.
+                deliver: 'log',
             },
         };
     }
@@ -132,6 +128,6 @@ function buildWebhookPrompt(url?: string): string {
         '- Reply in the thread: POST /api/v1/repos/{repo}/issues/{number}/comments',
         '  with a JSON body of "body". Never push to a branch the comment did not',
         '  ask about, and never merge.',
-        '- End with one or two lines on what you did; that text is what reaches the chat.',
+        '- End with one or two lines on what you did; that is the reply readers see in the thread.',
     ].join('\n');
 }

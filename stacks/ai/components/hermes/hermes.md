@@ -265,7 +265,8 @@ pulumi config set hermes:forgejo/agentLogin <forgejo-login>
 
 The route belongs to the deploy and is merged into the profile on every start,
 so a change here reaches an existing install on `pulumi up`. Routes you add
-through the dashboard are left alone.
+through the dashboard are left alone. The reply is posted in the Forgejo thread
+only; the route does not copy it to Marmot or another chat.
 
 The route name is part of the payload URL. A hook added under an older route
 name has to be repointed; the deploy only seeds and merges the route it declares.
