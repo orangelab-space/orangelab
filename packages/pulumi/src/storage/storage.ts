@@ -76,7 +76,7 @@ export class Storage extends pulumi.ComponentResource {
                 affinity: this.args.nodes.getLocalVolumeAffinity(),
                 appName: this.appName,
                 hostPath: spec.hostPath,
-                labels: this.args.metadata.get({ component: volumeName }).labels,
+                labels: this.args.metadata.get({ component: spec.component }).labels,
                 namespace: this.args.metadata.namespace,
                 type: spec.type,
                 volumeName: spec.name,
@@ -96,7 +96,7 @@ export class Storage extends pulumi.ComponentResource {
                 appName: this.appName,
                 claim: true,
                 hostPath: spec.hostPath,
-                labels: this.args.metadata.get({ component: volumeName }).labels,
+                labels: this.args.metadata.get({ component: spec.component }).labels,
                 namespace: this.args.metadata.namespace,
                 size: spec.size,
                 type: spec.type,
@@ -142,9 +142,7 @@ export class Storage extends pulumi.ComponentResource {
         const volumeName = this.getVolumeName(volume?.name);
         const fullVolumeName = this.getFullVolumeName(volume?.name);
         const prefix = volume?.name ? `${volume.name}/` : '';
-        const labels = volume?.name
-            ? this.args.metadata.get({ component: volume.name }).labels
-            : this.args.metadata.get().labels;
+        const labels = this.args.metadata.get({ component: volume?.component }).labels;
         const fromVolume =
             volume?.fromVolume ?? config.get(this.appName, `${prefix}fromVolume`);
         const configuredStorageClass = config.get(this.appName, `${prefix}storageClass`);
@@ -262,12 +260,20 @@ export class Storage extends pulumi.ComponentResource {
 
         if (hasFiles) {
             assert(configVolume.files);
-            this.createConfigMap(configMapName, configVolume.files, volumeName);
+            this.createConfigMap(
+                configMapName,
+                configVolume.files,
+                configVolume.component,
+            );
         }
 
         if (hasSecretFiles) {
             assert(configVolume.secretFiles);
-            this.createConfigSecret(secretName, configVolume.secretFiles, volumeName);
+            this.createConfigSecret(
+                secretName,
+                configVolume.secretFiles,
+                configVolume.component,
+            );
         }
 
         if (hasFiles && hasSecretFiles) {
@@ -297,7 +303,7 @@ export class Storage extends pulumi.ComponentResource {
     private createConfigMap(
         name: string,
         files: Record<string, pulumi.Input<string>>,
-        component: string,
+        component?: string,
     ) {
         new ConfigMap(
             `${name}-cm`,
@@ -314,7 +320,7 @@ export class Storage extends pulumi.ComponentResource {
     private createConfigSecret(
         name: string,
         files: Record<string, pulumi.Input<string>>,
-        component: string,
+        component?: string,
     ) {
         new Secret(
             `${name}-secret`,
@@ -326,8 +332,8 @@ export class Storage extends pulumi.ComponentResource {
         );
     }
 
-    /** A config volume is labelled after itself, as hostPath volumes are. */
-    private createMetadata(name: string, component: string) {
+    /** Labelled with the component that owns the volume, or `default` for the app itself. */
+    private createMetadata(name: string, component?: string) {
         return {
             name,
             namespace: this.args.metadata.namespace,

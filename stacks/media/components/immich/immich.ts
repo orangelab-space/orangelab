@@ -34,7 +34,10 @@ export class Immich extends pulumi.ComponentResource {
 
         const mlEnabled = config.requireBoolean(this.name, 'machine-learning/enabled');
         if (mlEnabled) {
-            this.app.addStorage({ name: 'machine-learning' });
+            this.app.addStorage({
+                name: 'machine-learning',
+                component: 'machine-learning',
+            });
         }
 
         const auth = this.app.auth.getOidc();

@@ -30,10 +30,11 @@ export class Prometheus extends pulumi.ComponentResource {
                 createStorageClass: true,
                 overrideFullname: `prometheus-${name}-db-prometheus-${name}-0`,
             })
-            .addStorage({ name: 'grafana' })
+            .addStorage({ name: 'grafana', component: 'grafana' })
             .addStorage({
                 createStorageClass: true,
                 name: 'alertmanager',
+                component: 'alertmanager',
                 overrideFullname: `alertmanager-${name}-db-alertmanager-${name}-0`,
             });
         this.grafanaPassword = config.requireSecret(name, 'grafana/password');

@@ -40,6 +40,7 @@ export function resolveTechnitiumTor(appName: string): TechnitiumTor | undefined
     return {
         configVolume: {
             name: torConfigVolumeName,
+            component: 'tor',
             files: { torrc: tor.torrc },
         },
         forwarderProtocol: config.require(appName, 'torResolverProtocol'),

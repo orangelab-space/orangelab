@@ -35,6 +35,7 @@ export class Databases {
         if (existingVolume) {
             this.args.storage.addPersistentVolume({
                 name,
+                component: name,
                 overrideFullname: `storage-${this.appName}-${name}-0`,
             });
         }
@@ -75,6 +76,7 @@ export class Databases {
         if (fromVolume) {
             this.args.storage.addPersistentVolume({
                 name,
+                component: name,
                 overrideFullname: `${this.appName}-${name}-1`,
                 labels: {
                     'cnpg.io/cluster': `${this.appName}-${name}`,

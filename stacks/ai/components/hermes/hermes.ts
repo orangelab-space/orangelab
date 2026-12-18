@@ -205,7 +205,11 @@ export class Hermes extends pulumi.ComponentResource {
         });
         // An addon's own files live in their own volume, mounted only where it reads them.
         for (const volume of addons.mountedFiles) {
-            this.app.addConfigVolume({ name: volume.name, files: volume.files });
+            this.app.addConfigVolume({
+                name: volume.name,
+                component: volume.name,
+                files: volume.files,
+            });
         }
     }
 

@@ -209,6 +209,11 @@ export interface HostPathVolumeSpec {
     name: string;
     hostPath: string;
     type?: 'Directory' | 'DirectoryOrCreate' | 'FileOrCreate';
+    /**
+     * Component of the application this volume belongs to. Omit when the volume
+     * belongs to the application itself, which is labelled `default`.
+     */
+    component?: string;
 }
 
 /**
@@ -253,6 +258,11 @@ export interface PersistentVolumeSpec {
      * This name also acts as a prefix for configuration lookups (e.g., `<name>/storageSize`).
      */
     name?: string;
+    /**
+     * Component of the application this volume belongs to. Omit when the volume
+     * belongs to the application itself, which is labelled `default`.
+     */
+    component?: string;
     /**
      * The desired size of the persistent volume (e.g., "10Gi", "100Mi").
      * If not provided, the value will be sourced from the Pulumi config key
@@ -302,12 +312,16 @@ export interface PersistentVolumeSpec {
  */
 export interface ConfigVolumeSpec {
     /**
-     * The name of the config volume; the ConfigMap and Secret are named
-     * `<app>-<name>` and labelled with `name` as their component. An app may
-     * declare several under different names.
+     * The name of the config volume. The ConfigMap and Secret are named
+     * `<app>-<name>`. An app may declare several under different names.
      * If not provided, defaults to 'config'.
      */
     name?: string;
+    /**
+     * Component of the application this volume belongs to. Omit when the volume
+     * belongs to the application itself, which is labelled `default`.
+     */
+    component?: string;
     /**
      * A map of configuration files to their contents.
      * The keys are the file names, and the values are the file contents.
