@@ -66,6 +66,11 @@ pulumi config set <app>:db/image ghcr.io/cloudnative-pg/postgresql:17-bookworm
 
 ## Database upgrade
 
+New clusters use the operator's default operand image (PostgreSQL 19 with
+operator 1.31); existing clusters keep the image recorded in their spec. Operator
+upgrades never change the PostgreSQL major version of a running cluster — set
+`<app>:db/image` to the target image to trigger an offline in-place upgrade.
+
 Generally database upgrades are handled automatically by CloudNative-PG.
 
 One case where some manual intevention is needed is when restoring backup containing old version of database.
