@@ -13,6 +13,9 @@ import shutil
 import subprocess
 import sys
 
+# Env: ADDON_PATH (this addon's read-only volume), DATA_PATH, HERMES_BIN,
+#      USER_ID, WATCH_DELIVER, WATCH_ENABLED, WATCH_SCHEDULE.
+
 NAME = "cluster-watch"
 LEGACY_NAMES = ("cluster-watch-hourly",)
 
@@ -62,7 +65,7 @@ def _is_paused(job):
 
 def main():
     data_path = os.environ["DATA_PATH"]
-    seed_path = os.environ["SEED_PATH"]
+    seed_path = os.environ["ADDON_PATH"]
     user_id = int(os.environ["USER_ID"])
     hermes = os.environ.get("HERMES_BIN", "/opt/hermes/.venv/bin/hermes")
     enabled = os.environ.get("WATCH_ENABLED", "true").lower() not in (

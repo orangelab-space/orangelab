@@ -1,7 +1,5 @@
 import { InitContainerSpec } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 export interface HermesInitArgs {
     dataPath: string;
@@ -16,7 +14,8 @@ export interface HermesInitArgs {
  * Init containers for the Hermes pod: seed the writable profile files and
  * install the pinned command-line tools into the data volume. The scripts live
  * in `init/` beside this one — shell for the `alpine` steps, Python where a step
- * has to parse JSON — and values reach them as environment variables.
+ * has to parse JSON — and are seeded into the config volume, so each step names
+ * a path and values reach it as environment variables.
  */
 export class HermesInit {
     constructor(private readonly args: HermesInitArgs) {}
@@ -31,7 +30,7 @@ export class HermesInit {
         return {
             name: 'core-seed-files',
             image: 'alpine:3.24',
-            command: ['sh', '-c', readScript('seed-files.sh')],
+            command: ['sh', `${seedPath}/seed-files.sh`],
             env: {
                 DATA_PATH: dataPath,
                 ENV_FILES: envFiles.join(','),
@@ -115,7 +114,7 @@ export class HermesInit {
         return {
             name: 'core-seed-soul',
             image,
-            command: ['/opt/hermes/.venv/bin/python3', '-c', readScript('seed-soul.py')],
+            command: ['/opt/hermes/.venv/bin/python3', `${seedPath}/seed-soul.py`],
             env: {
                 DATA_PATH: dataPath,
                 PROFILES: profiles,
@@ -146,11 +145,7 @@ export class HermesInit {
         return {
             name: 'core-seed-routes',
             image,
-            command: [
-                '/opt/hermes/.venv/bin/python3',
-                '-c',
-                readScript('seed-routes.py'),
-            ],
+            command: ['/opt/hermes/.venv/bin/python3', `${seedPath}/seed-routes.py`],
             env: {
                 DATA_PATH: dataPath,
                 RECREATE_CONFIG: String(recreateConfig),
@@ -163,9 +158,4 @@ export class HermesInit {
             ],
         };
     }
-}
-
-/** Scripts sit in `init/` beside the TypeScript source, so `pulumi up` runs from here. */
-function readScript(name: string): string {
-    return readFileSync(join(__dirname, 'init', name), 'utf8');
 }

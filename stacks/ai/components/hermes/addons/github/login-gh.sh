@@ -4,12 +4,13 @@ set -eu
 # Env:
 #   GH_BIN         installed gh binary
 #   GH_CONFIG_DIR  gh config directory shared with the tool shells
-#   SEED_PATH      read-only seeded config volume carrying github.env
+#   GITHUB_TOKEN   token secret injected into this init container only
 
-token_file="$SEED_PATH/github.env"
-[ -f "$token_file" ] || exit 0
-token=$(sed -n 's/^GITHUB_TOKEN=//p' "$token_file" | head -1)
+token="${GITHUB_TOKEN:-}"
 [ -n "$token" ] || exit 0
+# `gh auth login --with-token` refuses to store credentials while GITHUB_TOKEN
+# is exported; keep the value in the shell only for the pipe.
+unset GITHUB_TOKEN
 
 # Hermes scrubs the token from tool shells, so gh authenticates from its own
 # file store. Re-running also refreshes a rotated token.

@@ -14,7 +14,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-KUBECONFIG = os.environ.get("KUBECONFIG") or "/opt/hermes-seed/kubeconfig"
+KUBECONFIG = os.environ.get("KUBECONFIG") or "/opt/cluster/kubeconfig"
 KUBECTL = shutil.which("kubectl") or "/opt/data/.local/bin/kubectl"
 LONGHORN = "longhorn-system"
 

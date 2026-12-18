@@ -13,6 +13,8 @@ const plugin = 'image_gen/comfyui';
  */
 export class ComfyUi implements HermesAddon {
     readonly name = 'comfyui';
+    /** Where the addon's own ConfigMap volume is mounted: plugin files and seeder. */
+    readonly volumePath = '/opt/comfyui';
 
     constructor(
         private readonly ctx: AddonContext,
@@ -20,28 +22,24 @@ export class ComfyUi implements HermesAddon {
     ) {}
 
     initContainers(enabledPlugins: readonly string[]): InitContainerSpec[] {
-        const { dataPath, image, runtimeUserId, seedPath } = this.ctx;
+        const { dataPath, image, runtimeUserId } = this.ctx;
         return [
             {
                 name: 'seed-image-gen',
                 image,
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'seed-image-gen.sh'), 'utf8'),
-                ],
+                command: ['sh', `${this.volumePath}/seed-image-gen.sh`],
                 env: {
+                    ADDON_PATH: this.volumePath,
                     COMFYUI_URL: this.connection.url,
                     HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
                     HERMES_HOME: dataPath,
                     PLUGINS: enabledPlugins.join(','),
-                    SEED_PATH: seedPath,
                     USER_NAME: 'hermes',
                     USER_ID: String(runtimeUserId),
                 },
                 volumeMounts: [
                     { mountPath: dataPath },
-                    { name: 'config', mountPath: seedPath, readOnly: true },
+                    { name: this.name, mountPath: this.volumePath, readOnly: true },
                 ],
                 // Four `hermes config set` calls; one CLI start peaks at ~73 MiB,
                 // above the 64Mi default for init containers.
@@ -54,7 +52,7 @@ export class ComfyUi implements HermesAddon {
     }
 
     /** ConfigMap keys stay flat: a key cannot carry the `image_gen/comfyui/` path. */
-    files(): Record<string, pulumi.Input<string>> {
+    mountedFiles(): Record<string, pulumi.Input<string>> {
         const read = (name: string) =>
             readFileSync(join(__dirname, 'plugin', name), 'utf8');
         return {
@@ -63,6 +61,10 @@ export class ComfyUi implements HermesAddon {
             ...(this.connection.model
                 ? { 'image_gen_workflow.json': toWorkflowJson(this.connection.model) }
                 : {}),
+            'seed-image-gen.sh': readFileSync(
+                join(__dirname, 'seed-image-gen.sh'),
+                'utf8',
+            ),
         };
     }
 

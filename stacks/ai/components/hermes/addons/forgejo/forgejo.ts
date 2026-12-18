@@ -16,6 +16,8 @@ const route = 'forgejo';
  */
 export class Forgejo implements HermesAddon {
     readonly name = 'forgejo';
+    /** Where the addon's own ConfigMap volume is mounted: route script and its seeder. */
+    readonly volumePath = '/opt/forgejo';
 
     private readonly token: pulumi.Output<string>;
     private readonly agentLogin: string;
@@ -29,24 +31,20 @@ export class Forgejo implements HermesAddon {
 
     /** The gateway resolves a route script from the volume, so seed it there. */
     initContainers(): InitContainerSpec[] {
-        const { dataPath, runtimeUserId, seedPath } = this.ctx;
+        const { dataPath, runtimeUserId } = this.ctx;
         return [
             {
                 name: 'seed-script',
                 image: 'alpine:3.24',
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'seed-forgejo.sh'), 'utf8'),
-                ],
+                command: ['sh', `${this.volumePath}/seed-forgejo.sh`],
                 env: {
+                    ADDON_PATH: this.volumePath,
                     DATA_PATH: dataPath,
-                    SEED_PATH: seedPath,
                     USER_ID: String(runtimeUserId),
                 },
                 volumeMounts: [
                     { mountPath: dataPath },
-                    { name: 'config', mountPath: seedPath, readOnly: true },
+                    { name: this.name, mountPath: this.volumePath, readOnly: true },
                 ],
             },
         ];
@@ -63,8 +61,13 @@ export class Forgejo implements HermesAddon {
         return { 'forgejo.env': pulumi.interpolate`FORGEJO_TOKEN=${this.token}\n` };
     }
 
-    files(): Record<string, pulumi.Input<string>> {
-        return { 'forgejo.py': readFileSync(join(__dirname, 'forgejo.py'), 'utf8') };
+    /** The route script and its seeder, read by the addon's own step at a path. */
+    mountedFiles(): Record<string, pulumi.Input<string>> {
+        const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
+        return {
+            'forgejo.py': read('forgejo.py'),
+            'seed-forgejo.sh': read('seed-forgejo.sh'),
+        };
     }
 
     /**

@@ -51,6 +51,12 @@ export interface HermesAddon {
      * merged into the profile's `.env` by `seed-files.sh`.
      */
     files?: () => Record<string, pulumi.Input<string>>;
+    /**
+     * Files the addon reads itself, at a path, from its own ConfigMap volume.
+     * The core names the volume after the addon (`hermes-marmot`); the addon
+     * mounts it wherever its containers or steps read from.
+     */
+    mountedFiles?: () => Record<string, pulumi.Input<string>>;
     /** Files for the same volume that carry a credential, by key. */
     secretFiles?: () => Record<string, pulumi.Input<string>>;
     platforms?: () => Record<string, unknown>;
@@ -65,6 +71,12 @@ export interface HermesAddon {
     soulFragment?: () => string | undefined;
 }
 
+/** An addon's own config volume: named after the addon, mounted by the addon. */
+export interface MountedFiles {
+    name: string;
+    files: Record<string, pulumi.Input<string>>;
+}
+
 /** Everything the enabled addons contribute, already merged by the core. */
 export interface AddonValues {
     emptyVolumes: EmptyVolumeSpec[];
@@ -73,6 +85,7 @@ export interface AddonValues {
     envSecret: Record<string, pulumi.Input<string>>;
     files: Record<string, pulumi.Input<string>>;
     initContainers: InitContainerSpec[];
+    mountedFiles: MountedFiles[];
     platforms: Record<string, unknown>;
     profileConfig: pulumi.Input<Record<string, unknown>>[];
     profileRoutes: ProfileRoute[];
@@ -105,6 +118,10 @@ export function collectAddons(
                 name: `${addon.name}-${step.name}`,
             })),
         ),
+        mountedFiles: addons.flatMap(addon => {
+            const files = addon.mountedFiles?.() ?? {};
+            return Object.keys(files).length > 0 ? [{ name: addon.name, files }] : [];
+        }),
         platforms: merge(addons.map(addon => addon.platforms?.() ?? {})),
         profileConfig: collect(addon =>
             addon.profileConfig ? [addon.profileConfig()] : [],

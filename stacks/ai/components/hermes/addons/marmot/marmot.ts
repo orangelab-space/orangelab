@@ -45,6 +45,8 @@ export class Marmot implements HermesAddon {
     readonly mediaVolume = 'marmot-media';
     /** Where the connector keeps decrypted media, shared with the gateway. */
     readonly mediaPath = '/opt/marmot-media';
+    /** Where the addon's own ConfigMap volume is mounted; only the sidecar reads it. */
+    readonly scriptsPath = '/opt/marmot';
 
     constructor(private readonly ctx: AddonContext) {
         // The home keeps the app name: its keypair is the shared account.
@@ -63,17 +65,16 @@ export class Marmot implements HermesAddon {
             {
                 name: 'install-wn-agent',
                 image: 'alpine:3.24',
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'install-wn-agent.sh'), 'utf8'),
-                ],
+                command: ['sh', `${this.scriptsPath}/install-wn-agent.sh`],
                 env: {
                     DATA_PATH: dataPath,
                     USER_ID: String(runtimeUserId),
                     WN_AGENT_VERSION: config.require(this.ctx.appName, 'marmot/version'),
                 },
-                volumeMounts: [{ mountPath: dataPath }],
+                volumeMounts: [
+                    { mountPath: dataPath },
+                    { name: this.name, mountPath: this.scriptsPath, readOnly: true },
+                ],
             },
         ];
     }
@@ -116,6 +117,15 @@ export class Marmot implements HermesAddon {
         return { 'marmot.env': this.seedEnv() };
     }
 
+    /** The install step and the sidecar read their scripts from the addon's own volume. */
+    mountedFiles(): Record<string, pulumi.Input<string>> {
+        const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
+        return {
+            'install-wn-agent.sh': read('install-wn-agent.sh'),
+            'run-wn-agent.sh': read('run-wn-agent.sh'),
+        };
+    }
+
     /**
      * The `platforms.marmot` block the launch profile's config needs: the shared
      * connector's socket and media roots.
@@ -151,8 +161,7 @@ export class Marmot implements HermesAddon {
     private sidecar(): SidecarSpec {
         const { dataPath, image, runtimeUserId } = this.ctx;
         return {
-            command: ['/bin/sh', '-c'],
-            commandArgs: [readFileSync(join(__dirname, 'run-wn-agent.sh'), 'utf8')],
+            command: ['/bin/sh', `${this.scriptsPath}/run-wn-agent.sh`],
             env: {
                 HOME: dataPath,
                 MARMOT_HOME: this.home,
@@ -188,6 +197,7 @@ export class Marmot implements HermesAddon {
             volumeMounts: [
                 { mountPath: dataPath },
                 { name: this.mediaVolume, mountPath: this.mediaPath },
+                { name: this.name, mountPath: this.scriptsPath, readOnly: true },
             ],
         };
     }

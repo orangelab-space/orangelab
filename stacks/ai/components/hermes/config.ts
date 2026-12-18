@@ -47,7 +47,10 @@ export class HermesConfig {
         return {
             'SOUL.md': readFileSync(config.require(this.name, 'soulFile'), 'utf8'),
             'merge-routes.py': read('init', 'merge-routes.py'),
+            'seed-files.sh': read('init', 'seed-files.sh'),
             'seed-profiles.sh': read('init', 'seed-profiles.sh'),
+            'seed-routes.py': read('init', 'seed-routes.py'),
+            'seed-soul.py': read('init', 'seed-soul.py'),
         };
     }
 

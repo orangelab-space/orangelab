@@ -12,6 +12,8 @@ import { AddonContext, HermesAddon } from '../../addon';
  */
 export class Github implements HermesAddon {
     readonly name = 'github';
+    /** Where the addon's own ConfigMap volume is mounted: the install and login scripts. */
+    readonly volumePath = '/opt/github';
 
     private readonly token: pulumi.Output<string>;
 
@@ -36,36 +38,48 @@ export class Github implements HermesAddon {
         return { 'github.env': pulumi.interpolate`GITHUB_TOKEN=${this.token}\n` };
     }
 
+    /** The install and login scripts, seeded into the addon's own volume. */
+    mountedFiles(): Record<string, pulumi.Input<string>> {
+        const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
+        return {
+            'install-gh.sh': read('install-gh.sh'),
+            'login-gh.sh': read('login-gh.sh'),
+        };
+    }
+
     private install(): InitContainerSpec {
         const { appName, dataPath, runtimeUserId } = this.ctx;
         return {
             name: 'install-gh',
             image: 'alpine:3.24',
-            command: ['sh', '-c', readFileSync(join(__dirname, 'install-gh.sh'), 'utf8')],
+            command: ['sh', `${this.volumePath}/install-gh.sh`],
             env: {
                 DATA_PATH: dataPath,
                 GH_VERSION: config.require(appName, 'github/ghVersion'),
                 USER_ID: String(runtimeUserId),
             },
-            volumeMounts: [{ mountPath: dataPath }],
+            volumeMounts: [
+                { mountPath: dataPath },
+                { name: this.name, mountPath: this.volumePath, readOnly: true },
+            ],
         };
     }
 
     private login(): InitContainerSpec {
-        const { dataPath, image, runtimeUserId, seedPath } = this.ctx;
+        const { dataPath, image, runtimeUserId } = this.ctx;
         return {
             name: 'login',
             image,
-            command: ['sh', '-c', readFileSync(join(__dirname, 'login-gh.sh'), 'utf8')],
+            command: ['sh', `${this.volumePath}/login-gh.sh`],
             env: {
                 GH_BIN: `${dataPath}/.local/bin/gh`,
                 GH_CONFIG_DIR: `${dataPath}/.config/gh`,
-                SEED_PATH: seedPath,
             },
+            envSecret: { GITHUB_TOKEN: this.token },
             runAsUser: runtimeUserId,
             volumeMounts: [
                 { mountPath: dataPath },
-                { name: 'config', mountPath: seedPath, readOnly: true },
+                { name: this.name, mountPath: this.volumePath, readOnly: true },
             ],
             resources: {
                 requests: { cpu: '10m', memory: '32Mi' },

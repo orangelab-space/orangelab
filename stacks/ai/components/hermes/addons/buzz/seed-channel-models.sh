@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # Env:
+#   ADDON_PATH      this addon's read-only volume carrying merge-channel-models.py
 #   CHANNEL_MODELS  JSON map of channel uuid to model id owned by this deploy
 #   DATA_PATH       writable profile volume, also HERMES_HOME
 #   HERMES_BIN      Hermes CLI inside the image venv
 #   PYTHON_BIN      Python interpreter inside the image venv
-#   SEED_PATH       read-only seeded config volume carrying merge-channel-models.py
 #   USER_ID         uid/gid that owns the config file
 
 export HERMES_HOME="$DATA_PATH"
@@ -24,7 +24,7 @@ fi
 
 mkdir -p "$(dirname "$marker")"
 current=$("$HERMES_BIN" config get --json --raw platforms.buzz.channel_overrides 2>/dev/null || printf '{}')
-merged=$(printf '%s' "$current" | CHANNEL_MODELS="$models" "$PYTHON_BIN" "$SEED_PATH/merge-channel-models.py" "$marker")
+merged=$(printf '%s' "$current" | CHANNEL_MODELS="$models" "$PYTHON_BIN" "$ADDON_PATH/merge-channel-models.py" "$marker")
 "$HERMES_BIN" config set platforms.buzz.channel_overrides "$merged"
 
 chown "$USER_ID:$USER_ID" "$DATA_PATH/config.yaml"

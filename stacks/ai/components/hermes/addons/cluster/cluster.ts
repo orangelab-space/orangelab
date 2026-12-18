@@ -1,4 +1,4 @@
-import { config, InitContainerSpec } from '@orangelab/pulumi';
+import { config, InitContainerSpec, VolumeMount } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import { readFileSync } from 'node:fs';
@@ -175,6 +175,8 @@ const rules: kubernetes.types.input.rbac.v1.PolicyRule[] = [
 
 export class ClusterAccess extends pulumi.ComponentResource implements HermesAddon {
     readonly name = 'cluster';
+    /** Where the addon's own ConfigMap volume is mounted: kubeconfig and watchdog. */
+    readonly volumePath = '/opt/cluster';
 
     public readonly serviceAccount?: kubernetes.core.v1.ServiceAccount;
     private readonly enabled: boolean;
@@ -234,17 +236,16 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
         return {
             name: 'install-kubectl',
             image: 'alpine:3.24',
-            command: [
-                'sh',
-                '-c',
-                readFileSync(join(__dirname, 'install-kubectl.sh'), 'utf8'),
-            ],
+            command: ['sh', `${this.volumePath}/install-kubectl.sh`],
             env: {
                 DATA_PATH: dataPath,
                 KUBECTL_VERSION: config.require(appName, 'cluster/kubectlVersion'),
                 USER_ID: String(runtimeUserId),
             },
-            volumeMounts: [{ mountPath: dataPath }],
+            volumeMounts: [
+                { mountPath: dataPath },
+                { name: this.name, mountPath: this.volumePath, readOnly: true },
+            ],
         };
     }
 
@@ -254,7 +255,7 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
      * history stays on the volume. Delivery follows Marmot when it is enabled.
      */
     private seedWatch(): InitContainerSpec {
-        const { appName, dataPath, image, runtimeUserId, seedPath } = this.ctx;
+        const { appName, dataPath, image, runtimeUserId } = this.ctx;
         const homeChannel = config.get(appName, 'marmot/homeChannel');
         const deliver =
             config.getBoolean(appName, 'marmot/enabled') && homeChannel
@@ -265,13 +266,12 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
             image,
             command: [
                 '/opt/hermes/.venv/bin/python3',
-                '-c',
-                readFileSync(join(__dirname, 'seed-cluster-watch.py'), 'utf8'),
+                `${this.volumePath}/seed-cluster-watch.py`,
             ],
             env: {
+                ADDON_PATH: this.volumePath,
                 DATA_PATH: dataPath,
                 HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
-                SEED_PATH: seedPath,
                 USER_ID: String(runtimeUserId),
                 WATCH_DELIVER: deliver,
                 WATCH_ENABLED: String(this.enabled),
@@ -279,7 +279,7 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
             },
             volumeMounts: [
                 { mountPath: dataPath },
-                { name: 'config', mountPath: seedPath, readOnly: true },
+                { name: this.name, mountPath: this.volumePath, readOnly: true },
             ],
             resources: {
                 requests: { cpu: '10m', memory: '64Mi' },
@@ -288,22 +288,35 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
         };
     }
 
-    /** The projected token is re-read per request, so no credential lands in state. */
-    files(): Record<string, pulumi.Input<string>> {
-        if (!this.enabled) return {};
-        return {
-            kubeconfig,
-            'cluster-watch.py': readFileSync(join(__dirname, 'cluster-watch.py'), 'utf8'),
-            'cluster-watch-prompt.txt': readFileSync(
-                join(__dirname, 'cluster-watch-prompt.txt'),
-                'utf8',
-            ),
+    /**
+     * Files read by this addon alone. The seed step always runs to pause a job
+     * from an earlier enabled deploy, so its script is seeded even when disabled.
+     */
+    mountedFiles(): Record<string, pulumi.Input<string>> {
+        const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
+        const files: Record<string, pulumi.Input<string>> = {
+            'seed-cluster-watch.py': read('seed-cluster-watch.py'),
         };
+        if (!this.enabled) return files;
+        return {
+            ...files,
+            'install-kubectl.sh': read('install-kubectl.sh'),
+            kubeconfig,
+            'cluster-watch.py': read('cluster-watch.py'),
+            'cluster-watch-prompt.txt': read('cluster-watch-prompt.txt'),
+        };
+    }
+
+    /** The gateway's kubectl and watchdog read the kubeconfig from this volume. */
+    volumeMounts(): VolumeMount[] {
+        return this.enabled
+            ? [{ name: this.name, mountPath: this.volumePath, readOnly: true }]
+            : [];
     }
 
     env(): Record<string, pulumi.Input<string> | undefined> {
         if (!this.enabled) return {};
-        return { KUBECONFIG: `${this.ctx.seedPath}/kubeconfig` };
+        return { KUBECONFIG: `${this.volumePath}/kubeconfig` };
     }
 
     serviceAccountName(): pulumi.Input<string> | undefined {

@@ -2,13 +2,13 @@
 set -eu
 
 # Env:
-#   DATA_PATH  writable profile volume
-#   SEED_PATH  read-only seeded config volume carrying forgejo.py
-#   USER_ID    uid/gid that owns the copied script
+#   ADDON_PATH  this addon's read-only volume carrying forgejo.py
+#   DATA_PATH   writable profile volume
+#   USER_ID     uid/gid that owns the copied script
 
 # The gateway resolves a route script against $DATA_PATH/scripts and refuses a
-# path outside it, so the file is copied rather than read from the seed volume.
+# path outside it, so the file is copied rather than read from the addon volume.
 mkdir -p "$DATA_PATH/scripts"
-cp -f "$SEED_PATH/forgejo.py" "$DATA_PATH/scripts/forgejo.py"
+cp -f "$ADDON_PATH/forgejo.py" "$DATA_PATH/scripts/forgejo.py"
 chmod 755 "$DATA_PATH/scripts/forgejo.py"
 chown "$USER_ID:$USER_ID" "$DATA_PATH/scripts/forgejo.py"

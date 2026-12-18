@@ -197,6 +197,10 @@ export class Hermes extends pulumi.ComponentResource {
                 ...profileKeys,
             },
         });
+        // An addon's own files live in their own volume, mounted only where it reads them.
+        for (const volume of addons.mountedFiles) {
+            this.app.addConfigVolume({ name: volume.name, files: volume.files });
+        }
     }
 
     private createDeployment(
@@ -257,11 +261,10 @@ export class Hermes extends pulumi.ComponentResource {
             },
             serviceAccountName: addons.serviceAccountName,
             sidecars: addons.sidecars.length > 0 ? addons.sidecars : undefined,
-            volumeMounts: [
-                { mountPath: dataPath },
-                { name: 'config', mountPath: seedPath, readOnly: true },
-                ...addons.volumeMounts,
-            ],
+            // The seed volume is mounted by init containers only; the gateway
+            // reads the seeded copy on the data volume, not the deploy's config
+            // (and its secrets).
+            volumeMounts: [{ mountPath: dataPath }, ...addons.volumeMounts],
             volumeOwnerUserId: runtimeUserId,
         });
     }

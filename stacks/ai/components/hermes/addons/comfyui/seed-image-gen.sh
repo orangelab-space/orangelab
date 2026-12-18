@@ -2,11 +2,11 @@
 set -eu
 
 # Env:
+#   ADDON_PATH   this addon's read-only volume carrying the plugin files
 #   COMFYUI_URL  endpoint of the ComfyUI the backend submits workflows to
 #   HERMES_BIN   the gateway's own CLI
 #   HERMES_HOME  the profile volume whose config.yaml is being written
 #   PLUGINS      plugins.enabled, the same list the launch profile loads
-#   SEED_PATH    read-only seeded config volume carrying the plugin files
 #   USER_NAME    runtime user the gateway writes its config as
 #   USER_ID      uid/gid of that user, for handing files back
 
@@ -47,10 +47,10 @@ set_config() {
 # Re-copied every start, so an image upgrade replaces the backend.
 plugin="$HERMES_HOME/plugins/image_gen/comfyui"
 mkdir -p "$plugin"
-cp -f "$SEED_PATH/image_gen_comfyui.py" "$plugin/__init__.py"
-cp -f "$SEED_PATH/image_gen_comfyui.yaml" "$plugin/plugin.yaml"
-if [ -f "$SEED_PATH/image_gen_workflow.json" ]; then
-    cp -f "$SEED_PATH/image_gen_workflow.json" "$plugin/workflow.json"
+cp -f "$ADDON_PATH/image_gen_comfyui.py" "$plugin/__init__.py"
+cp -f "$ADDON_PATH/image_gen_comfyui.yaml" "$plugin/plugin.yaml"
+if [ -f "$ADDON_PATH/image_gen_workflow.json" ]; then
+    cp -f "$ADDON_PATH/image_gen_workflow.json" "$plugin/workflow.json"
 else
     rm -f "$plugin/workflow.json"
 fi

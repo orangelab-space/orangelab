@@ -11,6 +11,8 @@ import { AddonContext, HermesAddon } from '../../addon';
  */
 export class Buzz implements HermesAddon {
     readonly name = 'buzz';
+    /** Where the addon's own ConfigMap volume is mounted: scripts and the model merger. */
+    readonly volumePath = '/opt/buzz';
 
     private readonly bin: string;
 
@@ -21,31 +23,28 @@ export class Buzz implements HermesAddon {
     /** Copies the CLI out of the sprig image, which carries it as a symlink to `sprig`. */
     initContainers(): InitContainerSpec[] {
         const { appName, dataPath, runtimeUserId } = this.ctx;
+        const ownMount = {
+            name: this.name,
+            mountPath: this.volumePath,
+            readOnly: true,
+        };
         return [
             {
                 name: 'install-cli',
                 image: config.require(appName, 'buzz/cli/image'),
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'install-buzz-cli.sh'), 'utf8'),
-                ],
+                command: ['sh', `${this.volumePath}/install-buzz-cli.sh`],
                 env: {
                     DATA_PATH: dataPath,
                     USER_ID: String(runtimeUserId),
                 },
                 // The image runs as its own user, which cannot write the profile volume.
                 runAsUser: 0,
-                volumeMounts: [{ mountPath: dataPath }],
+                volumeMounts: [{ mountPath: dataPath }, ownMount],
             },
             {
                 name: 'publish-nostr-profile',
                 image: config.require(appName, 'buzz/cli/image'),
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'publish-nostr-profile.sh'), 'utf8'),
-                ],
+                command: ['sh', `${this.volumePath}/publish-nostr-profile.sh`],
                 env: {
                     BUZZ_CLI: this.bin,
                     BUZZ_RELAY_URL: config.require(appName, 'buzz/relayUrl'),
@@ -64,27 +63,21 @@ export class Buzz implements HermesAddon {
                 },
                 // The profile volume is chowned after the init containers run.
                 runAsUser: 0,
+                volumeMounts: [{ mountPath: dataPath }, ownMount],
             },
             {
                 name: 'seed-channel-models',
                 image: this.ctx.image,
-                command: [
-                    'bash',
-                    '-c',
-                    readFileSync(join(__dirname, 'seed-channel-models.sh'), 'utf8'),
-                ],
+                command: ['bash', `${this.volumePath}/seed-channel-models.sh`],
                 env: {
+                    ADDON_PATH: this.volumePath,
                     CHANNEL_MODELS: JSON.stringify(this.channelModels()),
                     DATA_PATH: dataPath,
                     HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
                     PYTHON_BIN: '/opt/hermes/.venv/bin/python3',
-                    SEED_PATH: this.ctx.seedPath,
                     USER_ID: String(runtimeUserId),
                 },
-                volumeMounts: [
-                    { mountPath: dataPath },
-                    { name: 'config', mountPath: this.ctx.seedPath, readOnly: true },
-                ],
+                volumeMounts: [{ mountPath: dataPath }, ownMount],
                 resources: {
                     requests: { cpu: '10m', memory: '64Mi' },
                     limits: { cpu: '200m', memory: '256Mi' },
@@ -93,13 +86,14 @@ export class Buzz implements HermesAddon {
         ];
     }
 
-    /** `merge-channel-models.py`, read by the init step from the seeded volume. */
-    files(): Record<string, pulumi.Input<string>> {
+    /** The connector scripts and the model merger, seeded into the addon's own volume. */
+    mountedFiles(): Record<string, pulumi.Input<string>> {
+        const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
         return {
-            'merge-channel-models.py': readFileSync(
-                join(__dirname, 'merge-channel-models.py'),
-                'utf8',
-            ),
+            'install-buzz-cli.sh': read('install-buzz-cli.sh'),
+            'merge-channel-models.py': read('merge-channel-models.py'),
+            'publish-nostr-profile.sh': read('publish-nostr-profile.sh'),
+            'seed-channel-models.sh': read('seed-channel-models.sh'),
         };
     }
 

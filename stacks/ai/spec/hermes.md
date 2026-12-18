@@ -16,6 +16,11 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Each addon keeps its scripts beside its TypeScript, read with
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
+- A file an addon reads itself, at a path, comes from `mountedFiles()`: the core
+  creates one ConfigMap volume named after the addon (`hermes-marmot`) and the
+  addon mounts it where its own containers or steps read it, so a sidecar needs
+  no access to the shared config volume. Files the core reads — `config.yaml`,
+  `SOUL.md`, the routes and every `*.env` — stay in that shared volume.
 - An addon that owns files on the volume copies them in its own init step
   (`addons/forgejo/seed-forgejo.sh`, `addons/comfyui/seed-image-gen.sh`). A
   `*.env` file it contributes is merged into the launch profile's `.env` by
