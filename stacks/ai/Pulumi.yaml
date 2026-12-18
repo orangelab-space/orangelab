@@ -195,7 +195,7 @@ config:
     hermes:enabled: false
     hermes:hostname: hermes
     hermes:image: nousresearch/hermes-agent:v1.0.4
-    hermes:storageSize: 5Gi
+    hermes:storageSize: 10Gi
     # Init steps run the Hermes CLI as root; chown its files back to the runtime user
     hermes:fixVolumePermissions: '-R'
     # Base SOUL.md seeded into the default profile; addon fragments are appended
