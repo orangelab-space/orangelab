@@ -250,17 +250,12 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
     }
 
     /**
-     * Seeds the read-only watchdog script and one cron job. The job is owned by
-     * the deploy: its schedule and prompt follow the stack config, while run
-     * history stays on the volume. Delivery follows Marmot when it is enabled.
+     * Seeds the read-only watchdog script and one cron job. Schedule, prompt
+     * and delivery follow `cluster/*` config; run history stays on the volume.
      */
     private seedWatch(): InitContainerSpec {
         const { appName, dataPath, image, runtimeUserId } = this.ctx;
-        const homeChannel = config.get(appName, 'marmot/homeChannel');
-        const deliver =
-            config.getBoolean(appName, 'marmot/enabled') && homeChannel
-                ? `marmot:${homeChannel}`
-                : 'local';
+        const deliver = config.require(appName, 'cluster/deliver');
         return {
             name: 'seed-watch',
             image,

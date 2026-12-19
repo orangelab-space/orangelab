@@ -225,6 +225,8 @@ config:
     hermes:cluster/enabled: true
     # Watchdog cron expression; runs only while cluster/enabled is true.
     hermes:cluster/cronSchedule: '7 * * * *'
+    # Watchdog delivery: all, marmot[:<group>], buzz[:<channel>], signal, local
+    hermes:cluster/deliver: all
     # GitHub CLI and git credentials for github.com; read-only Contents is
     # enough to start. Enable it when the token is set.
     hermes:github/enabled: false

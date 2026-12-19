@@ -138,9 +138,15 @@ reports nodes that are not Ready, pods that are not running or keep restarting,
 PVCs that are stuck, failed Jobs, Longhorn volumes that are degraded, Longhorn
 backups that failed or are stale, and certificate health. `cluster/enabled`
 defaults to true; set it false to remove cluster access and pause the job. The
-schedule is `cluster/cronSchedule` (`7 * * * *` by default). Reports go to the
-Marmot home channel when that connector is enabled, otherwise to the local log;
-silence is the normal outcome.
+schedule is `cluster/cronSchedule` (`7 * * * *` by default). Reports go to
+`cluster/deliver`, `all` by default (every connected home channel), so the
+default works whichever connector is enabled. Naming a platform the gateway has
+no credentials for leaves the job blocked; silence is the normal outcome.
+
+```sh
+# all | marmot[:<group>] | buzz[:<channel>] | signal[:<chat>] | local
+pulumi config set hermes:cluster/deliver buzz:<channel-uuid>
+```
 
 ### Forgejo
 

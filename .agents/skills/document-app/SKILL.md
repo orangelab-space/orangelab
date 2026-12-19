@@ -43,6 +43,15 @@ Component docs grow by appending paragraphs that restate the implementation. Hol
 the page to code blocks, bullets and tables:
 
 - A setting belongs in a `pulumi config set` block or a bullet, never in a sentence.
+- When a setting accepts a fixed set of values or shapes, list them in one
+  `|`-separated `#` line above the command instead of prose — or as a bullet
+  list when each value needs a note:
+
+    ```sh
+    # all | marmot[:<group>] | buzz[:<channel>] | signal[:<chat>] | local
+    pulumi config set hermes:cluster/deliver buzz:<channel-uuid>
+    ```
+
 - A sentence earns its place only if it changes what the user does — a caveat, a
   prerequisite, a consequence. How the component works internally belongs in
   `stacks/<module>/spec/<app>.md`.
