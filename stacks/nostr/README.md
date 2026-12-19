@@ -20,8 +20,8 @@ pulumi config set cloudnative-pg:enabled true
 pulumi config set buzz:enabled true
 # Owner identity: npub or 64-char hex, decoded by the component
 pulumi config set buzz:ownerPubkey <npub|64-char-hex>
+# Relay identity, generated once and kept (losing it changes the relay identity)
 pulumi config set buzz:relayPrivateKey "$(openssl rand -hex 32)" --secret
-pulumi config set buzz:gitHookHmacSecret "$(openssl rand -hex 32)" --secret
 pulumi config set buzz:s3/accessKey <access-key> --secret
 pulumi config set buzz:s3/secretKey <secret-key> --secret
 

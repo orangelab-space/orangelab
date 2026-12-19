@@ -4,12 +4,10 @@
 | ------------- | ---------------------------------------------------------------------- |
 | Homepage      | https://buzz.xyz/                                                      |
 | Source code   | https://github.com/block/buzz                                          |
-| Releases      | https://github.com/block/buzz/releases                                 |
+| Releases      | https://github.com/block/buzz/blob/main/crates/buzz-relay/CHANGELOG.md |
 | Documentation | https://github.com/block/buzz/tree/main/docs                           |
 | Configuration | https://github.com/block/buzz/blob/main/deploy/compose/.env.example    |
 | Docker Image  | https://github.com/block/buzz/pkgs/container/buzz                      |
-| Helm chart    | https://github.com/block/buzz/tree/main/deploy/charts/buzz             |
-| Helm values   | https://github.com/block/buzz/blob/main/deploy/charts/buzz/values.yaml |
 | Endpoints     | `https://buzz.<domain>/`, `wss://buzz.<domain>/`                       |
 
 Team workspace where people and agents share channels, threads, repositories and
@@ -25,9 +23,8 @@ pulumi config set buzz:enabled true
 # Owner identity: npub or 64-char hex, decoded by the component
 pulumi config set buzz:ownerPubkey <npub|64-char-hex>
 
-# Relay identity and git hook secret, generated once and kept
+# Relay identity, generated once and kept; losing it changes the relay identity
 pulumi config set buzz:relayPrivateKey "$(openssl rand -hex 32)" --secret
-pulumi config set buzz:gitHookHmacSecret "$(openssl rand -hex 32)" --secret
 
 # Credentials of the bucket-scoped S3 user (see Object storage below)
 pulumi config set buzz:s3/accessKey <access-key> --secret
@@ -69,7 +66,7 @@ It is off by default:
 pulumi config set buzz:pairing/enabled true
 ```
 
-When enabled it runs as a sidecar on the relay pod, is published as
+When enabled it runs as a separate stateless Deployment, is published as
 `buzz-pair.<domain>`, and the relay advertises that address to clients in NIP-11.
 With the switch off the card cannot connect, because neither that hostname nor
 the legacy same-host `/pair` path exists.
@@ -108,9 +105,17 @@ cluster, so the relay is reachable from the tailnet only, with a valid certifica
 Buzz serves media through the relay itself, so clients never need object-store
 reachability. `buzz:network/public` exposes it on the public gateway.
 
+## Monitoring
+
+When `prometheus:enabled` and `prometheus:enableComponentMonitoring` are true,
+the component creates a `ServiceMonitor` for the relay's `metrics` port (9102)
+and adds a **Buzz** Grafana dashboard covering connections, event ingest,
+requests, search and git latency, auth outcomes, and database and Redis health.
+
 ## Backups
 
 The event log and repository names live in Postgres, and media and git objects in
-S3: back those up, plus the two relay secrets. `buzz:storageSize` holds only the
-hydration cache and can be rebuilt. Losing `buzz:relayPrivateKey` changes the
-relay's identity — clients see a different relay, even with the data restored.
+S3: back those up, plus `buzz:relayPrivateKey` and your owner private key.
+`buzz:storageSize` holds only the hydration cache and can be rebuilt. Losing
+`buzz:relayPrivateKey` changes the relay's identity — clients see a different
+relay, even with the data restored.

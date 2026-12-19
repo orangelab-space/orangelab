@@ -16,10 +16,10 @@ config:
 
     buzz:enabled: false
     buzz:hostname: buzz
-    buzz:image: ghcr.io/block/buzz:main
-    buzz:imagePullPolicy: Always
-    # Device pairing (Settings -> Mobile app): a stateless sidecar published as
-    # <hostname>-pair. Off, the card cannot connect; it carries no data traffic.
+    # Relay releases are tagged relay-v*; the GitHub Releases page is the desktop app.
+    buzz:image: ghcr.io/block/buzz:0.3.0
+    # Device pairing (Settings -> Mobile app): a stateless WebSocket deployment
+    # published as <hostname>-pair. Off, the card cannot connect; it carries no data traffic.
     buzz:pairing/enabled: false
     # Git hydration cache; events and repositories live in Postgres and S3.
     buzz:storageSize: 10Gi
@@ -33,9 +33,6 @@ config:
     # key is a new relay identity, and existing clients will not recognise it.
     # buzz:relayPrivateKey:
     #   secure: <64-char hex>
-    # Shared secret for the git hook callbacks, `openssl rand -hex 32`.
-    # buzz:gitHookHmacSecret:
-    #   secure: <random secret>
     # Credentials of a bucket-scoped S3 user, created once in the rustfs console.
     # buzz:s3/accessKey:
     #   secure: <access key>
