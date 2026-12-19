@@ -42,6 +42,6 @@ export {
 export { Auth, OidcAuthConfig, OidcProvider, OidcProviderSettings } from './utils/auth';
 export { GrafanaDashboard } from './utils/grafana-dashboard';
 export { toHexPubkey } from './utils/nostr';
-export { createPassword } from './utils/secrets';
+export { createHexSecret, createPassword } from './utils/secrets';
 export { Smtp } from './utils/smtp';
 export { readJsonFile, requireOutput } from './utils/utils';

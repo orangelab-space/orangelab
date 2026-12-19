@@ -210,6 +210,13 @@ export class Hermes extends pulumi.ComponentResource {
                 component: volume.name,
                 files: volume.files,
             });
+            if (volume.secretFiles) {
+                this.app.addConfigVolume({
+                    name: `${volume.name}-secret`,
+                    component: volume.name,
+                    secretFiles: volume.secretFiles,
+                });
+            }
         }
     }
 

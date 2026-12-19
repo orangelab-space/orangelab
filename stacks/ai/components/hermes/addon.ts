@@ -57,7 +57,9 @@ export interface HermesAddon {
      * mounts it wherever its containers or steps read from.
      */
     mountedFiles?: () => Record<string, pulumi.Input<string>>;
-    /** Files for the same volume that carry a credential, by key. */
+    /** Secret files for the addon's own projected volume, by key. */
+    mountedSecretFiles?: () => Record<string, pulumi.Input<string>>;
+    /** Files for the shared config volume that carry a credential, by key. */
     secretFiles?: () => Record<string, pulumi.Input<string>>;
     platforms?: () => Record<string, unknown>;
     plugins?: () => string[];
@@ -75,6 +77,7 @@ export interface HermesAddon {
 export interface MountedFiles {
     name: string;
     files: Record<string, pulumi.Input<string>>;
+    secretFiles?: Record<string, pulumi.Input<string>>;
 }
 
 /** Everything the enabled addons contribute, already merged by the core. */
@@ -120,7 +123,16 @@ export function collectAddons(
         ),
         mountedFiles: addons.flatMap(addon => {
             const files = addon.mountedFiles?.() ?? {};
-            return Object.keys(files).length > 0 ? [{ name: addon.name, files }] : [];
+            const secretFiles = addon.mountedSecretFiles?.() ?? {};
+            if (Object.keys(files).length === 0 && Object.keys(secretFiles).length === 0)
+                return [];
+            return [
+                {
+                    name: addon.name,
+                    files,
+                    ...(Object.keys(secretFiles).length > 0 ? { secretFiles } : {}),
+                },
+            ];
         }),
         platforms: merge(addons.map(addon => addon.platforms?.() ?? {})),
         profileConfig: collect(addon =>

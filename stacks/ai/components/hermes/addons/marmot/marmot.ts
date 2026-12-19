@@ -1,5 +1,6 @@
 import {
     config,
+    createHexSecret,
     EmptyVolumeSpec,
     InitContainerSpec,
     SidecarSpec,
@@ -47,12 +48,27 @@ export class Marmot implements HermesAddon {
     readonly mediaPath = '/opt/marmot-media';
     /** Where the addon's own ConfigMap volume is mounted; only the sidecar reads it. */
     readonly scriptsPath = '/opt/marmot';
+    /** Where its Secret volume is mounted; only the sidecar reads the key. */
+    readonly secretPath = '/opt/marmot-secret';
+    readonly privateKey: pulumi.Output<string>;
 
     constructor(private readonly ctx: AddonContext) {
         // The home keeps the app name: its keypair is the shared account.
         this.home = `${ctx.dataPath}/marmot-agents/${ctx.appName}`;
         this.socket = `${this.home}/dev/wn-agent.sock`;
         this.bin = `${ctx.dataPath}/.local/bin/wn-agent`;
+        this.privateKey = (
+            config.getSecret(ctx.appName, 'marmot/privateKey') ??
+            createHexSecret(ctx.parent, `${ctx.appName}-marmot-private-key`)
+        ).apply(value => {
+            const key = value.trim().toLowerCase();
+            if (!/^[0-9a-f]{64}$/.test(key)) {
+                throw new Error(
+                    `${ctx.appName}:marmot/privateKey must be a 64-character hex secret key.`,
+                );
+            }
+            return key;
+        });
     }
 
     /**
@@ -126,6 +142,11 @@ export class Marmot implements HermesAddon {
         };
     }
 
+    /** The Pulumi-managed identity file the sidecar imports into an empty home. */
+    mountedSecretFiles(): Record<string, pulumi.Input<string>> {
+        return { 'private-key': this.privateKey };
+    }
+
     /**
      * The `platforms.marmot` block the launch profile's config needs: the shared
      * connector's socket and media roots.
@@ -165,6 +186,7 @@ export class Marmot implements HermesAddon {
             env: {
                 HOME: dataPath,
                 MARMOT_HOME: this.home,
+                MARMOT_PRIVATE_KEY_FILE: `${this.secretPath}/private-key`,
                 MARMOT_SOCKET: this.socket,
                 PLUGIN_PATH: `${dataPath}/plugins`,
                 PROFILE_NAME: config.get(this.ctx.appName, 'marmot/profileName'),
@@ -198,6 +220,11 @@ export class Marmot implements HermesAddon {
                 { mountPath: dataPath },
                 { name: this.mediaVolume, mountPath: this.mediaPath },
                 { name: this.name, mountPath: this.scriptsPath, readOnly: true },
+                {
+                    name: `${this.name}-secret`,
+                    mountPath: this.secretPath,
+                    readOnly: true,
+                },
             ],
         };
     }

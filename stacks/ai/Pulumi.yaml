@@ -261,6 +261,11 @@ config:
     # whole application, owned by the default profile.
     hermes:marmot/enabled: false
     hermes:marmot/version: 0.23.0
+    # Signing key for the White Noise account, as 64-char hex. Generated and kept
+    # in Pulumi state when unset; set it to keep an existing npub across a fresh
+    # volume. Changing it against a volume with another account fails startup.
+    # hermes:marmot/privateKey: <64-char hex>
+    #
     # Who may message the agent, as a YAML list of npub or 64-char hex; the same
     # accounts may invite it. Required when marmot/enabled is true.
     # hermes:marmot/allowedUsers:

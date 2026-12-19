@@ -19,3 +19,13 @@ export function createPassword(
         { parent: scope },
     ).result;
 }
+
+/** Generates a lowercase hex secret of `bytes` random bytes (2 chars per byte). */
+export function createHexSecret(
+    scope: pulumi.Resource,
+    name: string,
+    args?: { bytes?: number },
+): pulumi.Output<string> {
+    return new random.RandomBytes(name, { length: args?.bytes ?? 32 }, { parent: scope })
+        .hex;
+}

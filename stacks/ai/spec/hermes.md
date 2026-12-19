@@ -17,10 +17,12 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
 - A file an addon reads itself, at a path, comes from `mountedFiles()`: the core
-  creates one ConfigMap volume named after the addon (`hermes-marmot`) and the
-  addon mounts it where its own containers or steps read it, so a sidecar needs
-  no access to the shared config volume. Files the core reads — `config.yaml`,
-  `SOUL.md`, the routes and every `*.env` — stay in that shared volume.
+  creates one ConfigMap volume named after the addon (`hermes-marmot`) and, when
+  `mountedSecretFiles()` also returns entries, a separate Secret volume
+  (`hermes-marmot-secret`), mounted where its own containers or steps read them,
+  so a sidecar needs no access to the shared config volume. Files the core reads
+  — `config.yaml`, `SOUL.md`, the routes and every `*.env` — stay in that shared
+  volume.
 - An addon that owns files on the volume copies them in its own init step
   (`addons/forgejo/seed-forgejo.sh`, `addons/comfyui/seed-image-gen.sh`). A
   `*.env` file it contributes is merged into the launch profile's `.env` by
@@ -46,7 +48,10 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - One connector serves the whole application. It belongs to the launch profile:
   home `/opt/data/marmot-agents/<app>`, socket `<home>/dev/wn-agent.sock`, and
   one `marmot-media` emptyDir shared with the gateway. The home keeps the app name
-  because its keypair is the shared account already invited into groups.
+  because its keypair is the shared account already invited into groups. The
+  signing key is `marmot/privateKey` (a 64-char hex secret; generated into Pulumi
+  state when unset) and reaches the sidecar as a separate `hermes-marmot-secret`
+  volume, never through env, command args or ConfigMap.
 - Named profiles get no connector and no `platforms.marmot` block. Their
   White Noise turns arrive through the launch profile's
   `gateway.profile_routes`; a second adapter on the same account or socket would
@@ -60,13 +65,17 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   restarts; changing the config publishes again. The same name is passed to the
   gateway as `MARMOT_AGENT_NAME`, so the display name is also a mention trigger in
   multi-party groups; explicit mentions and DMs use the account and group metadata.
-- The sidecar runs `wn-agent bootstrap` once the control socket is up, so the
-  account exists and its key package is published. The connector generates its
-  keypair in the home on first start; a fresh volume gets a new npub, and group
-  memberships are MLS state that need a re-invite. Creating with
-  `--no-publish-key-package` leaves invites failing with
-  `there is no usable inbox relay for npub`; `scripts/wn-agent-npub.sh` prints the
-  host-side npub.
+- Before starting the connector, the sidecar copies the mounted key to a
+  user-owned 0600 file under `<home>/dev/` and runs `wn-agent import-identity`,
+  then removes the copy. Import is idempotent for the same key and fails when
+  the home already holds a different account, so a mismatched key stops the
+  sidecar instead of minting another npub. After the control socket is up, the
+  sidecar runs `wn-agent bootstrap`, so the account exists and its key package
+  is published. Group memberships and MLS session state remain volume data: a
+  fresh volume imports the configured identity and keeps the same npub, but
+  groups still need a re-invite. Creating with `--no-publish-key-package` leaves
+  invites failing with `there is no usable inbox relay for npub`;
+  `scripts/wn-agent-npub.sh` prints the host-side npub.
 - `marmot/allowedUsers` is a YAML list read from config, converted to hex, and
   seeded into the launch profile's `.env`; the same list is mirrored into
   `wn-agent`'s welcomer allowlist, so message senders may also invite it. The

@@ -315,13 +315,17 @@ pulumi config set --path 'hermes:marmot/allowedUsers[1]' <npub>
 # Public Nostr profile published for the account; the defaults live in Pulumi.yaml
 # pulumi config set hermes:marmot/profileName '<name>'
 # pulumi config set hermes:marmot/profilePicture '<url>'
+# Reuse an existing signing key (64-char hex); unset generates one in Pulumi state
+# pulumi config set --secret hermes:marmot/privateKey <hex>
 pulumi up
 ```
 
 One account serves the whole application and is owned by the `default` profile.
-The connector generates its keypair in the volume on first start; a fresh volume
-gets a new npub, and group memberships are MLS state on the volume, so both need
-a re-invite. Invite it to every group that should reach the agent; the script
+The connector's signing key is generated and stored in Pulumi state when
+`hermes:marmot/privateKey` is unset; the sidecar imports it into the volume
+before starting the connector, so a fresh volume keeps the same npub. Group
+memberships are MLS state on the volume, so a fresh volume still needs a
+re-invite. Invite it to every group that should reach the agent; the script
 prints its npub:
 
 ```sh
@@ -331,6 +335,8 @@ prints its npub:
 - `allowedUsers`: who may message it; the same accounts may invite it into
   groups. Required; there is no allow-all mode.
 - The list gates every chat before routing; a route cannot widen it.
+- `privateKey`: optional secret override for an existing identity; changing it
+  on a volume that already holds a different account fails the sidecar start.
 
 A named profile does not get its own npub or connector. Route a sender's messages
 to a profile listed in `hermes:profiles` via `hermes:marmot/npubs` (a map of

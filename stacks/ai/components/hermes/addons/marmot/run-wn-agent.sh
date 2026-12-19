@@ -2,12 +2,13 @@
 set -eu
 
 # Env:
-#   MARMOT_HOME      connector home; dev/ holds the control socket and seed state
-#   MARMOT_SOCKET    control socket the gateway connects to
-#   WN_AGENT_BIN     installed wn-agent binary
-#   PLUGIN_PATH      directory holding the marmot plugin's Python client
-#   PROFILE_NAME     Nostr profile name seeded when the account has none
-#   PROFILE_PICTURE  picture URL seeded with the name
+#   MARMOT_HOME              connector home; dev/ holds the control socket and seed state
+#   MARMOT_PRIVATE_KEY_FILE  projected secret holding the configured signing key
+#   MARMOT_SOCKET            control socket the gateway connects to
+#   WN_AGENT_BIN             installed wn-agent binary
+#   PLUGIN_PATH              directory holding the marmot plugin's Python client
+#   PROFILE_NAME             Nostr profile name seeded when the account has none
+#   PROFILE_PICTURE          picture URL seeded with the name
 
 sock=$MARMOT_SOCKET
 
@@ -16,6 +17,23 @@ rm -f "$sock"
 
 # A missing allowed root stops the connector at startup; a fresh profile has none.
 mkdir -p "$MARMOT_HOME/dev/outbound-media"
+
+# Import before the connector starts: it rejects symlinks and files it does not
+# own, so copy the projected secret to a private file on the volume and reuse it
+# idempotently. An existing account with another key fails here instead of
+# silently answering under the wrong npub.
+key_file="$MARMOT_HOME/dev/import-identity.key"
+rm -f "$key_file"
+trap 'rm -f "$key_file"' 0
+(umask 077; cat "$MARMOT_PRIVATE_KEY_FILE" > "$key_file")
+chmod 600 "$key_file"
+if ! "$WN_AGENT_BIN" import-identity --home "$MARMOT_HOME" --label hermes-agent \
+    --identity-file "$key_file" --json >/dev/null; then
+    rm -f "$key_file"
+    echo "wn-agent import-identity failed; refusing to use a different account identity" >&2
+    exit 1
+fi
+rm -f "$key_file"
 
 "$WN_AGENT_BIN" --version
 "$WN_AGENT_BIN" \
