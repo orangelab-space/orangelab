@@ -12,7 +12,9 @@ export class Pocket extends pulumi.ComponentResource {
     ) {
         super('orangelab:security:Pocket', name, {}, opts);
 
-        this.app = new Application(this, name).addStorage();
+        this.app = new Application(this, name)
+            .addStorage()
+            .addEmptyVolume({ name: 'cache' });
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
         this.oidcProviderBaseUrl = httpEndpointInfo.url;
         this.oidcProviderUrl = pulumi.interpolate`${httpEndpointInfo.url}/.well-known/openid-configuration`;
@@ -26,7 +28,14 @@ export class Pocket extends pulumi.ComponentResource {
             envSecret: {
                 ENCRYPTION_KEY: config.requireSecret(name, 'encryptionKey'),
             },
-            volumeMounts: [{ mountPath: '/app/data' }],
+            // v3 is distroless and runs as 65532 without chowning its volumes;
+            // /app/data holds SQLite + uploads, /app/cache is regenerable.
+            runAsUser: 65532,
+            volumeOwnerUserId: 65532,
+            volumeMounts: [
+                { mountPath: '/app/data' },
+                { mountPath: '/app/cache', name: 'cache' },
+            ],
             resources: {
                 requests: { cpu: '5m', memory: '128Mi' },
                 limits: { cpu: '1', memory: '256Mi' },

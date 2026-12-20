@@ -217,7 +217,7 @@ upload_icon() {
         return 1
     fi
     # a missing icon is cosmetic and must not fail the whole run
-    if ! pocket_api POST "/api/oidc/clients/${client_id}/logo?light=${light}" \
+    if ! pocket_api POST "/api/admin/clients/${client_id}/logo?light=${light}" \
             -H "X-API-KEY: ${pocket_api_key}" \
             -F "file=@${icon_path};type=${mime_type}" > /dev/null; then
         printf 'Warning: icon upload failed - the client works without it, re-run the script to retry.\n' >&2
@@ -230,41 +230,22 @@ upload_icon() {
 #
 find_group() {
     local group_name="$1" group_list
-    group_list=$(pocket_api GET "/api/user-groups?search=$(jq -rn --arg v "${group_name}" '$v|@uri')" \
+    group_list=$(pocket_api GET "/api/admin/user-groups?search=$(jq -rn --arg v "${group_name}" '$v|@uri')" \
         -H "X-API-KEY: ${pocket_api_key}")
     jq -er --arg name "${group_name}" \
         '[.data[] | select(.name == $name) | .id][0] // empty' <<<"${group_list}"
 }
 
 #
-# Mark the client as group-restricted. Pocket ID v2 only enforces allowed user
-# groups when isGroupRestricted is true; the allowed-user-groups endpoint alone
-# does not set it.
+# Mark the client as group-restricted. The allowed-user-groups endpoint alone
+# does not set isGroupRestricted; use PATCH so the other client fields stay as
+# they are.
 #
 mark_client_restricted() {
-    local client_json update_body
-    client_json=$(pocket_api GET "/api/oidc/clients/${client_id}" -H "X-API-KEY: ${pocket_api_key}")
-    update_body=$(jq -c -n --argjson existing "${client_json}" '{
-        name: $existing.name,
-        description: ($existing.description // ""),
-        callbackURLs: ($existing.callbackURLs // []),
-        logoutCallbackURLs: ($existing.logoutCallbackURLs // []),
-        isPublic: ($existing.isPublic // false),
-        pkceEnabled: ($existing.pkceEnabled // false),
-        requiresReauthentication: ($existing.requiresReauthentication // false),
-        requiresPushedAuthorizationRequests: ($existing.requiresPushedAuthorizationRequests // false),
-        skipConsent: ($existing.skipConsent // false),
-        launchURL: $existing.launchURL,
-        hasLogo: ($existing.hasLogo // false),
-        hasDarkLogo: ($existing.hasDarkLogo // false),
-        isGroupRestricted: true,
-        accessTokenDurationMinutes: ($existing.accessTokenDurationMinutes // 60),
-        refreshTokenDurationMinutes: ($existing.refreshTokenDurationMinutes // 43200)
-    }')
-    pocket_api PUT "/api/oidc/clients/${client_id}" \
+    pocket_api PATCH "/api/admin/clients/${client_id}" \
         -H "X-API-KEY: ${pocket_api_key}" \
-        -H 'Content-Type: application/json' \
-        --data "${update_body}" > /dev/null
+        -H 'Content-Type: application/merge-patch+json' \
+        --data '{"isGroupRestricted":true}' > /dev/null
 }
 
 #
@@ -280,7 +261,7 @@ apply_restriction() {
         group_ids+=("${group_id}")
     done
 
-    pocket_api PUT "/api/oidc/clients/${client_id}/allowed-user-groups" \
+    pocket_api PUT "/api/admin/clients/${client_id}/allowed-user-groups" \
         -H "X-API-KEY: ${pocket_api_key}" \
         -H 'Content-Type: application/json' \
         --data "$(jq -n '{userGroupIds: $ARGS.positional}' --args "${group_ids[@]}")" > /dev/null
@@ -291,13 +272,13 @@ apply_restriction() {
 #
 # Create client
 #
-client_list=$(pocket_api GET "/api/oidc/clients?pagination%5Bpage%5D=1&pagination%5Blimit%5D=100" \
+client_list=$(pocket_api GET "/api/admin/clients?pagination%5Bpage%5D=1&pagination%5Blimit%5D=100" \
     -H "X-API-KEY: ${pocket_api_key}")
 client_id=$(jq -er --arg name "${client_name}" \
     '[.data[] | select(.name == $name) | .id][0] // empty' <<<"${client_list}" || true)
 
 if [[ -z "${client_id}" ]]; then
-    if ! client_response=$(pocket_api POST /api/oidc/clients \
+    if ! client_response=$(pocket_api POST /api/admin/clients \
         -H "X-API-KEY: ${pocket_api_key}" \
         -H 'Content-Type: application/json' \
         --data "$(jq -n \
@@ -323,15 +304,19 @@ if [[ -z "${client_id}" ]]; then
     client_secret=''
 
     if [[ "${public_client}" != true ]]; then
-        if ! secret_response=$(pocket_api POST "/api/oidc/clients/${client_id}/secrets" \
-            -H "X-API-KEY: ${pocket_api_key}" \
-            -H 'Content-Type: application/json' \
-            --data '{}'); then
-            printf 'Error: secret rotation failed, deleting the client to leave a clean state - re-run the script.\n' >&2
-            pocket_api DELETE "/api/oidc/clients/${client_id}" -H "X-API-KEY: ${pocket_api_key}" >/dev/null || true
-            exit 1
+        # v3 creates a default secret with the client unless that setting is off
+        client_secret=$(jq -r '.createdSecret.secret // empty' <<<"${client_response}")
+        if [[ -z "${client_secret}" ]]; then
+            if ! secret_response=$(pocket_api POST "/api/admin/clients/${client_id}/secrets" \
+                -H "X-API-KEY: ${pocket_api_key}" \
+                -H 'Content-Type: application/json' \
+                --data '{}'); then
+                printf 'Error: secret rotation failed, deleting the client to leave a clean state - re-run the script.\n' >&2
+                pocket_api DELETE "/api/admin/clients/${client_id}" -H "X-API-KEY: ${pocket_api_key}" >/dev/null || true
+                exit 1
+            fi
+            client_secret=$(jq -er '.secret' <<<"${secret_response}")
         fi
-        client_secret=$(jq -er '.secret' <<<"${secret_response}")
     fi
 
     # commands are printed right away so later (non-fatal) failures
@@ -387,25 +372,15 @@ if [[ "${callback_urls_json}" != '[]' || "${logout_callback_urls_json}" != '[]' 
             --argjson pkce_enabled "${pkce_enabled}" \
             --argjson is_public "${public_client}" \
             '{
-                name: $existing.name,
-                description: ($existing.description // ""),
                 callbackURLs: ((($existing.callbackURLs // []) + $requested_callbacks) | unique),
                 logoutCallbackURLs: ((($existing.logoutCallbackURLs // []) + $requested_logout) | unique),
                 isPublic: $is_public,
                 pkceEnabled: $pkce_enabled,
-                requiresReauthentication: ($existing.requiresReauthentication // false),
-                requiresPushedAuthorizationRequests: ($existing.requiresPushedAuthorizationRequests // false),
-                skipConsent: ($existing.skipConsent // false),
-                launchURL: (if $launch_url == "" then null else $launch_url end),
-                hasLogo: ($existing.hasLogo // false),
-                hasDarkLogo: ($existing.hasDarkLogo // false),
-                isGroupRestricted: ($existing.isGroupRestricted // false),
-                accessTokenDurationMinutes: ($existing.accessTokenDurationMinutes // 60),
-                refreshTokenDurationMinutes: ($existing.refreshTokenDurationMinutes // 43200)
+                launchURL: (if $launch_url == "" then null else $launch_url end)
             }')
-        pocket_api PUT "/api/oidc/clients/${client_id}" \
+        pocket_api PATCH "/api/admin/clients/${client_id}" \
             -H "X-API-KEY: ${pocket_api_key}" \
-            -H 'Content-Type: application/json' \
+            -H 'Content-Type: application/merge-patch+json' \
             --data "${update_body}" > /dev/null
         printf 'Callback URLs synced.\n'
     else

@@ -333,8 +333,9 @@ config:
 
     pocket:enabled: false
     pocket:hostname: pocket
-    # Held at v2: v3 is a major release; upgrade on site
-    pocket:image: pocketid/pocket-id:v2.19.3
+    # Recursive: v3 runs as 65532 and existing data files are owned by 1000
+    pocket:fixVolumePermissions: '-R'
+    pocket:image: pocketid/pocket-id:v3.3.0
     pocket:storageSize: 1Gi
     # pocket:encryptionKey:
     #   secure: ENCRYPTION_KEY

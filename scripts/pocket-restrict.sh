@@ -98,41 +98,23 @@ pocket_api() {
 }
 
 find_client_id() {
-    pocket_api GET "/api/oidc/clients?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
+    pocket_api GET "/api/admin/clients?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
         -H "X-API-KEY: ${pocket_api_key}" |
         jq -er --arg name "$1" '[.data[] | select(.name == $name) | .id][0] // empty'
 }
 
 find_group_id() {
-    pocket_api GET "/api/user-groups?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
+    pocket_api GET "/api/admin/user-groups?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
         -H "X-API-KEY: ${pocket_api_key}" |
         jq -er --arg name "$1" '[.data[] | select(.name == $name) | .id][0] // empty'
 }
 
 mark_client_restricted() {
-    local client_id="$1" client_json update_body
-    client_json=$(pocket_api GET "/api/oidc/clients/${client_id}" -H "X-API-KEY: ${pocket_api_key}")
-    update_body=$(jq -c -n --argjson existing "${client_json}" '{
-        name: $existing.name,
-        description: ($existing.description // ""),
-        callbackURLs: ($existing.callbackURLs // []),
-        logoutCallbackURLs: ($existing.logoutCallbackURLs // []),
-        isPublic: ($existing.isPublic // false),
-        pkceEnabled: ($existing.pkceEnabled // false),
-        requiresReauthentication: ($existing.requiresReauthentication // false),
-        requiresPushedAuthorizationRequests: ($existing.requiresPushedAuthorizationRequests // false),
-        skipConsent: ($existing.skipConsent // false),
-        launchURL: $existing.launchURL,
-        hasLogo: ($existing.hasLogo // false),
-        hasDarkLogo: ($existing.hasDarkLogo // false),
-        isGroupRestricted: true,
-        accessTokenDurationMinutes: ($existing.accessTokenDurationMinutes // 60),
-        refreshTokenDurationMinutes: ($existing.refreshTokenDurationMinutes // 43200)
-    }')
-    pocket_api PUT "/api/oidc/clients/${client_id}" \
+    local client_id="$1"
+    pocket_api PATCH "/api/admin/clients/${client_id}" \
         -H "X-API-KEY: ${pocket_api_key}" \
-        -H 'Content-Type: application/json' \
-        --data "${update_body}" > /dev/null
+        -H 'Content-Type: application/merge-patch+json' \
+        --data '{"isGroupRestricted":true}' > /dev/null
 }
 
 for i in "${!client_names[@]}"; do
@@ -158,7 +140,7 @@ for i in "${!client_names[@]}"; do
         group_ids+=("${group_id}")
     done
 
-    pocket_api PUT "/api/oidc/clients/${client_id}/allowed-user-groups" \
+    pocket_api PUT "/api/admin/clients/${client_id}/allowed-user-groups" \
         -H "X-API-KEY: ${pocket_api_key}" \
         -H 'Content-Type: application/json' \
         --data "$(jq -n '{userGroupIds: $ARGS.positional}' --args "${group_ids[@]}")" > /dev/null

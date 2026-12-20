@@ -167,15 +167,15 @@ expected_groups=$(cd "$repo_root" && ./components/security/pocket/create-groups.
 # Live state
 #
 progress "Querying Pocket ID at ${POCKET_ID_URL}..."
-live_groups=$(pocket_api GET '/api/user-groups?pagination%5Blimit%5D=100')
+live_groups=$(pocket_api GET '/api/admin/user-groups?pagination%5Blimit%5D=100')
 groups_index=$(jq -c '[.data[] | {id, name}]' <<<"${live_groups}")
-live_clients=$(pocket_api GET '/api/oidc/clients?pagination%5Blimit%5D=100')
+live_clients=$(pocket_api GET '/api/admin/clients?pagination%5Blimit%5D=100')
 
 users='[]'
 page=1
 limit=100
 while :; do
-    batch=$(pocket_api GET "/api/users?pagination%5Bpage%5D=${page}&pagination%5Blimit%5D=${limit}")
+    batch=$(pocket_api GET "/api/admin/users?pagination%5Bpage%5D=${page}&pagination%5Blimit%5D=${limit}")
     users=$(jq -c -n --argjson acc "${users}" --argjson batch "${batch}" '$acc + ($batch.data // [])')
     if (($(jq -r '.data | length' <<<"${batch}") < limit)); then
         break
@@ -221,7 +221,7 @@ while IFS= read -r name; do
 
     if [[ "$(jq -r '.allUsers' <<<"${want}")" == "true" ]]; then
         group_id=$(jq -r '.id' <<<"${got}")
-        members=$(pocket_api GET "/api/user-groups/${group_id}" | jq -c '[.users[]?.id] | sort')
+        members=$(pocket_api GET "/api/admin/user-groups/${group_id}" | jq -c '[.users[]?.id] | sort')
         if [[ "${members}" != "${all_user_ids}" ]]; then
             add_drift "group ${name}" \
                 "has $(jq -r 'length' <<<"${members}") member(s), expected every user ($(jq -r 'length' <<<"${all_user_ids}"))"
@@ -238,7 +238,7 @@ if [[ -z "${app_filter}" ]]; then
     done < <(jq -r '.data[].name' <<<"${live_groups}")
 
     want_defaults=$(jq -r '[.[] | select(.defaultGroup) | .name] | sort | join(",")' <<<"${expected_groups}")
-    got_defaults=$(pocket_api GET /api/application-configuration/all | jq -r --argjson groups "${groups_index}" '
+    got_defaults=$(pocket_api GET /api/admin/application-configuration | jq -r --argjson groups "${groups_index}" '
         ([.[] | select(.key == "signupDefaultUserGroupIDs") | .value][0] // "[]" | (try fromjson catch [])) as $ids
         | $groups | map(select(.id as $i | $ids | index($i)) | .name) | sort | join(",")')
     if [[ "${want_defaults}" != "${got_defaults}" ]]; then

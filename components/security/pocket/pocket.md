@@ -87,8 +87,9 @@ script reads the application URL from the stack outputs and calls the
 creates the OIDC client, generates its secret, and optionally uploads icons. It
 requires a Pocket ID API key.
 
-Create an API key at **Settings -> Admin -> API Keys**, then store it in the
-core stack:
+Create an API key at **My account -> Developers -> API keys** (turn the
+**API keys** feature on under **Administration -> Configuration -> Features**
+if **Developers** is missing), then store it in the core stack:
 
 ```sh
 pulumi config set pocket:apiKey <api-key> --secret

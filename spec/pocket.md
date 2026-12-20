@@ -57,8 +57,9 @@ they sort in the UI.
   `nextcloud-users`, `vaultwarden-users`.
 - **Custom claims** (`rustfs_policies`, `headplane_role`) attach a value to a
   group; the app reads the claim instead of a role mapping. Apps must request the
-  `profile` scope. When several of a user's groups set the same key the winner is
-  undefined — give each group its own key.
+  `profile` scope. When several of a user's groups set the same key, Pocket ID v3
+  sends all values as a list — give each group its own key, or apps expecting a
+  single value may reject it.
 - **Stack cohorts are retired** (`ai-users`, `media-users`, `iot-users`,
   `bitcoin-users`, `dev-users`); access is granted per app.
 
@@ -186,15 +187,20 @@ re-run, **not** `pulumi up`. Changing the others needs `pulumi up`.
 
 ## Invariants and gotchas
 
-- **Restriction needs the *restricted* flag.** Pocket ID v2 enforces allowed user
+- **Restriction needs the *restricted* flag.** Pocket ID v3 enforces allowed user
   groups only when the client's `isGroupRestricted` is true; writing
   `/allowed-user-groups` alone has no effect. The client scripts set it for you.
 - **`launchURL` must be a valid URL or absent.** The API rejects an empty string
   (`LaunchURL must be a valid URL`); to have no tile, omit it (the script sends
   `null`).
-- **Application Configuration is a full replace.** Setting a default group reads
-  the whole config, merges `signupDefaultUserGroupIDs`, and PUTs it back — check
-  **Application Configuration** afterwards if anything else was customised.
+- **Client updates are partial.** Pocket ID v3 has `PATCH` (JSON merge patch) and
+  its client `description` became `notes`; the scripts patch only the fields they
+  own, so other UI settings survive a re-run.
+- **Application Configuration updates are partial.** Setting a default group
+  patches only `signupDefaultUserGroupIDs` — check **Application Configuration**
+  afterwards if anything else was customised.
+- **Pocket ID v3 API routes live under `/api/admin/`** (clients, users, groups,
+  custom claims, application configuration); the scripts target that.
 - **Client secrets are shown once.** Reusing a client never rotates its secret.
 - **Wrappers run from the app's stack directory.** `pocket-client.sh` requires
   `$PWD/Pulumi.yaml` and reads `pocket:apiKey` plus the API base URL from the

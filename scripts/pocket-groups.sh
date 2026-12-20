@@ -38,8 +38,7 @@ Options per group:
   --claim <key>=<value>    Custom claim; repeatable
   --all-users              Replace the group's members with every existing user
   --members-from <group>   Union the group's members with those of another group
-  --default-group          Merge the group into the new-user default groups
-                           (rewrites the whole Application Configuration)
+  --default-group          Add the group to the new-user default groups
 
 Example:
   $0 --group immich-users --group rustfs-users --claim rustfs_policies=readwrite
@@ -190,7 +189,7 @@ pocket_api() {
 # Echo "<id>\t<friendlyName>" of an existing group by exact name; fail if missing.
 #
 find_group() {
-    pocket_api GET "/api/user-groups?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
+    pocket_api GET "/api/admin/user-groups?search=$(jq -rn --arg v "$1" '$v|@uri')&pagination%5Blimit%5D=100" \
         -H "X-API-KEY: ${pocket_api_key}" |
         jq -er --arg name "$1" \
             '[.data[] | select(.name == $name) | "\(.id)\t\(.friendlyName)"][0] // empty'
@@ -202,7 +201,7 @@ find_group() {
 add_all_users() {
     local group_id="$1" page=1 limit=100 batch count ids='[]'
     while :; do
-        batch=$(pocket_api GET "/api/users?pagination%5Bpage%5D=${page}&pagination%5Blimit%5D=${limit}" \
+        batch=$(pocket_api GET "/api/admin/users?pagination%5Bpage%5D=${page}&pagination%5Blimit%5D=${limit}" \
             -H "X-API-KEY: ${pocket_api_key}")
         ids=$(jq -c -n --argjson acc "${ids}" --argjson batch "${batch}" \
             '$acc + ($batch.data | map(.id))')
@@ -210,7 +209,7 @@ add_all_users() {
         if ((count < limit)); then break; fi
         page=$((page + 1))
     done
-    pocket_api PUT "/api/user-groups/${group_id}/users" \
+    pocket_api PUT "/api/admin/user-groups/${group_id}/users" \
         -H "X-API-KEY: ${pocket_api_key}" \
         -H 'Content-Type: application/json' \
         --data "$(jq -n --argjson ids "${ids}" '{userIds: $ids}')" > /dev/null
@@ -227,12 +226,12 @@ copy_members() {
         exit 1
     }
     source_id="${source%%$'\t'*}"
-    source_ids=$(pocket_api GET "/api/user-groups/${source_id}" -H "X-API-KEY: ${pocket_api_key}" |
+    source_ids=$(pocket_api GET "/api/admin/user-groups/${source_id}" -H "X-API-KEY: ${pocket_api_key}" |
         jq -c '[.users[]?.id]')
-    existing_ids=$(pocket_api GET "/api/user-groups/${group_id}" -H "X-API-KEY: ${pocket_api_key}" |
+    existing_ids=$(pocket_api GET "/api/admin/user-groups/${group_id}" -H "X-API-KEY: ${pocket_api_key}" |
         jq -c '[.users[]?.id]')
     merged_ids=$(jq -c -n --argjson a "${existing_ids}" --argjson b "${source_ids}" '$a + $b | unique')
-    pocket_api PUT "/api/user-groups/${group_id}/users" \
+    pocket_api PUT "/api/admin/user-groups/${group_id}/users" \
         -H "X-API-KEY: ${pocket_api_key}" \
         -H 'Content-Type: application/json' \
         --data "$(jq -n --argjson ids "${merged_ids}" '{userIds: $ids}')" > /dev/null
@@ -240,12 +239,12 @@ copy_members() {
 }
 
 #
-# Merge the group into the new-user default groups. The application
-# configuration API replaces the whole object, so read it first and merge.
+# Merge the group into the new-user default groups. PATCH changes only the
+# fields named in the body, so the other application settings stay as they are.
 #
 set_default_group() {
     local group_id="$1" config current merged body
-    config=$(pocket_api GET /api/application-configuration/all -H "X-API-KEY: ${pocket_api_key}")
+    config=$(pocket_api GET /api/admin/application-configuration -H "X-API-KEY: ${pocket_api_key}")
     if [[ "$(jq 'length' <<<"${config}")" == "0" ]]; then
         printf 'Error: application configuration came back empty; aborting.\n' >&2
         exit 1
@@ -254,15 +253,14 @@ set_default_group() {
     current=$(jq -r '[.[] | select(.key == "signupDefaultUserGroupIDs") | .value][0] // ""' <<<"${config}")
     merged=$(jq -c -n --arg c "${current}" --arg id "${group_id}" \
         '((if $c == "" then [] else (try ($c | fromjson) catch []) end)) + [$id] | unique')
-    body=$(jq -c 'map({(.key): .value}) | add' <<<"${config}")
-    body=$(jq -c --arg v "${merged}" '. + {signupDefaultUserGroupIDs: $v}' <<<"${body}")
+    body=$(jq -c -n --arg v "${merged}" '{signupDefaultUserGroupIDs: $v}')
 
-    pocket_api PUT /api/application-configuration \
+    pocket_api PATCH /api/admin/application-configuration \
         -H "X-API-KEY: ${pocket_api_key}" \
-        -H 'Content-Type: application/json' \
+        -H 'Content-Type: application/merge-patch+json' \
         --data "${body}" > /dev/null
 
-    applied=$(pocket_api GET /api/application-configuration/all -H "X-API-KEY: ${pocket_api_key}" |
+    applied=$(pocket_api GET /api/admin/application-configuration -H "X-API-KEY: ${pocket_api_key}" |
         jq -r '[.[] | select(.key == "signupDefaultUserGroupIDs") | .value][0] // ""')
     if ! jq -e -n --arg v "${applied}" --arg id "${group_id}" \
         'try ($v | fromjson) catch [] | index($id) != null' > /dev/null; then
@@ -276,7 +274,7 @@ if ((${#delete_groups[@]} > 0)); then
     for delete_name in "${delete_groups[@]}"; do
         if delete_existing=$(find_group "$delete_name"); then
             delete_id="${delete_existing%%$'\t'*}"
-            pocket_api DELETE "/api/user-groups/${delete_id}" \
+            pocket_api DELETE "/api/admin/user-groups/${delete_id}" \
                 -H "X-API-KEY: ${pocket_api_key}" > /dev/null
             printf 'Group deleted: %s\n' "$delete_name"
         else
@@ -299,7 +297,7 @@ for i in "${!groups[@]}"; do
         existing_friendly="${existing#*$'\t'}"
         printf 'Group exists: %s\n' "$name"
         if [[ "${existing_friendly}" != "${friendly}" ]]; then
-            pocket_api PUT "/api/user-groups/${group_id}" \
+            pocket_api PUT "/api/admin/user-groups/${group_id}" \
                 -H "X-API-KEY: ${pocket_api_key}" \
                 -H 'Content-Type: application/json' \
                 --data "$(jq -n --arg name "$name" --arg friendly "$friendly" \
@@ -307,7 +305,7 @@ for i in "${!groups[@]}"; do
             printf 'Friendly name updated: %s -> %s\n' "$existing_friendly" "$friendly"
         fi
     else
-        group_id=$(pocket_api POST /api/user-groups \
+        group_id=$(pocket_api POST /api/admin/user-groups \
             -H "X-API-KEY: ${pocket_api_key}" \
             -H 'Content-Type: application/json' \
             --data "$(jq -n --arg name "$name" --arg friendly "$friendly" \
@@ -320,7 +318,7 @@ for i in "${!groups[@]}"; do
         claim_json=$(printf '%s' "${claims[$i]}" | jq -R -s '
             split("\n") | map(select(length > 0)) |
             map(split("=") | {key: .[0], value: (.[1:] | join("="))})')
-        pocket_api PUT "/api/custom-claims/user-group/${group_id}" \
+        pocket_api PUT "/api/admin/custom-claims/user-group/${group_id}" \
             -H "X-API-KEY: ${pocket_api_key}" \
             -H 'Content-Type: application/json' \
             --data "${claim_json}" > /dev/null
