@@ -513,7 +513,7 @@ receives. This is the known limitation, not a misconfiguration.
   TLS at the proxy and forward `X-Forwarded-For`. Both require a Traefik
   component change. Until then, Traefik and applications see the VPS tailnet IP.
 - **`3443/tcp`.** Add it with `--tcp-forward 3443=traefik-tls=<node>:3443` when
-  a TLSRoute needs it. Traefik's TLS listener on `3443` terminates and routes.
+  a TLS endpoint needs it. Traefik's TLS listener on `3443` terminates and routes.
 - **Encrypted DNS.** DoT `853/tcp` is a passthrough frontend to Technitium.
   DoH needs a dedicated hostname/SNI route. Plain `53` is out of scope.
 - **Fedora Server validation.** Fedora 44 Cloud Edition passed the full flow:

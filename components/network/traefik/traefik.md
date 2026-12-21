@@ -83,6 +83,14 @@ application gets a second LoadBalancer publishing it at `<port> + 10000`; see
 [TCP and UDP ports](../../../docs/public-services.md#tcp-and-udp-ports) for the
 forward band and the VPS alternative.
 
+## TLS TCP endpoints
+
+TLS-terminated TCP ports (`protocol: 'tls'`) use a Traefik `IngressRouteTCP` on
+entrypoint `tls`, not a Gateway API `TLSRoute`. Traefik's `TLSRoute` provider adds
+a global `deny-unknown-host` router that breaks clients offering no ALPN, such as
+WebSocket clients (issue #14182). Revisit moving these back to `TLSRoute` once
+Traefik fixes that issue, and remove the now-unused `tls` Gateway listener.
+
 ## Uninstall
 
 To uninstall Traefik and clean up its custom resource definitions:

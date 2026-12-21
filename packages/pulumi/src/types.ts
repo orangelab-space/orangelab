@@ -23,7 +23,7 @@ export interface ServicePort {
      * The protocol for this port. Defaults to 'http'.
      * - 'http': Standard HTTP endpoint (default, no explicit protocol needed)
      * - 'tcp': TCP endpoint via LoadBalancer
-     * - 'tls': TLS-encrypted TCP endpoint via TLSRoute
+     * - 'tls': TLS-terminated TCP endpoint via IngressRouteTCP
      * - 'udp': UDP endpoint via LoadBalancer
      */
     protocol?: 'http' | 'tcp' | 'tls' | 'udp';

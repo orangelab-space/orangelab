@@ -452,6 +452,10 @@ export class TraefikNetwork implements RoutingProvider {
         return loadBalancer;
     }
 
+    /**
+     * IngressRouteTCP instead of Gateway TLSRoute: that provider injects a global
+     * deny-unknown-host router (Traefik #14182); revisit once fixed.
+     */
     private createTlsRoutes(params: {
         component?: string;
         tlsPorts: ServicePort[];
@@ -461,34 +465,35 @@ export class TraefikNetwork implements RoutingProvider {
         const metadata = this.args.metadata.get({ component: params.component });
         params.tlsPorts.forEach(port => {
             new kubernetes.apiextensions.CustomResource(
-                `${metadata.name}-${port.name}-tlsroute`,
+                `${metadata.name}-${port.name}-ingressroutetcp`,
                 {
-                    apiVersion: 'gateway.networking.k8s.io/v1alpha2',
-                    kind: 'TLSRoute',
-                    metadata: this.args.metadata.get({
-                        component: params.component
-                            ? `${params.component}-${port.name}`
-                            : port.name,
-                    }),
+                    apiVersion: 'traefik.io/v1alpha1',
+                    kind: 'IngressRouteTCP',
+                    metadata: {
+                        ...this.args.metadata.get({
+                            component: params.component
+                                ? `${params.component}-${port.name}`
+                                : port.name,
+                        }),
+                        namespace: 'traefik',
+                    },
                     spec: {
-                        parentRefs: [
+                        entryPoints: ['tls'],
+                        routes: [
                             {
-                                name: 'traefik-gateway',
-                                namespace: 'traefik',
-                                sectionName: 'tls',
-                            },
-                        ],
-                        hostnames: [params.hostname],
-                        rules: [
-                            {
-                                backendRefs: [
+                                match: pulumi.interpolate`HostSNI(\`${params.hostname}\`)`,
+                                services: [
                                     {
                                         name: params.serviceName,
+                                        namespace: metadata.namespace,
                                         port: port.port,
                                     },
                                 ],
                             },
                         ],
+                        tls: {
+                            secretName: pulumi.interpolate`${this.customDomain}-tls`,
+                        },
                     },
                 },
                 { parent: this.opts?.parent },
