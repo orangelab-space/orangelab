@@ -14,16 +14,23 @@ operators).
 ### Buzz
 
 ```sh
+cd stacks/nostr
 # Confirm cloudnative-pg from the core stack is installed
 pulumi config set cloudnative-pg:enabled true
 
 pulumi config set buzz:enabled true
-# Owner identity: npub or 64-char hex, decoded by the component
-pulumi config set buzz:ownerPubkey <npub|64-char-hex>
-# Relay identity, generated once and kept (losing it changes the relay identity)
-pulumi config set buzz:relayPrivateKey "$(openssl rand -hex 32)" --secret
-pulumi config set buzz:s3/accessKey <access-key> --secret
-pulumi config set buzz:s3/secretKey <secret-key> --secret
+# Optional: generate a keypair (prints Public key + Secret key; needs docker/podman)
+./scripts/buzz-generate-key.sh
+# Owner identity: your existing Nostr pubkey as npub1... or 64-char hex
+pulumi config set buzz:ownerPubkey <npub1...|64-char-hex>
+# Relay identity: your own 64-char hex secret key (e.g. openssl rand -hex 32),
+# or the generated one. Keep it stable — a new key is a new relay identity.
+pulumi config set buzz:relayPrivateKey <64-char-hex> --secret
+# Bucket and bucket-scoped S3 user; writes credentials to ~/.config/rustfs/buzz.env
+../../scripts/rustfs-provision.sh --user buzz --bucket buzz
+. ~/.config/rustfs/buzz.env
+pulumi config set buzz:s3/accessKey "$AWS_ACCESS_KEY_ID"
+pulumi config set buzz:s3/secretKey "$AWS_SECRET_ACCESS_KEY" --secret
 
 pulumi up
 ```

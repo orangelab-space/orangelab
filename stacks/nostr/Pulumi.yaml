@@ -26,15 +26,16 @@ config:
     buzz:db/storageSize: 5Gi
     buzz:s3/endpoint: http://rustfs.rustfs:9000
     buzz:s3/bucket: buzz
-    # Owner identity of the relay: 64-char lowercase hex Nostr pubkey.
+    # Owner identity of the relay: existing Nostr pubkey as npub1... or 64-char hex.
     # Required when buzz:enabled is set.
-    # buzz:ownerPubkey: <64-char hex>
-    # Relay identity, generated once with `openssl rand -hex 32` and kept: a new
-    # key is a new relay identity, and existing clients will not recognise it.
+    # buzz:ownerPubkey: <npub1...|64-char-hex>
+    # Relay identity: your own 64-char hex secret key (e.g. openssl rand -hex 32)
+    # or one from `./scripts/buzz-generate-key.sh`. Keep it stable: a new key is
+    # a new relay identity, and existing clients will not recognise it.
     # buzz:relayPrivateKey:
     #   secure: <64-char hex>
-    # Credentials of a bucket-scoped S3 user, created once in the rustfs console.
-    # buzz:s3/accessKey:
-    #   secure: <access key>
+    # Credentials of a bucket-scoped S3 user, created once with
+    # `../../scripts/rustfs-provision.sh --user buzz --bucket buzz`.
+    # buzz:s3/accessKey: <access key>
     # buzz:s3/secretKey:
     #   secure: <secret key>

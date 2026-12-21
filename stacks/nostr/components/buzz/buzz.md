@@ -20,15 +20,21 @@ cd stacks/nostr
 pulumi config set cloudnative-pg:enabled true
 pulumi config set buzz:enabled true
 
-# Owner identity: npub or 64-char hex, decoded by the component
-pulumi config set buzz:ownerPubkey <npub|64-char-hex>
+# Optional: generate a keypair (prints Public key + Secret key; needs docker/podman)
+./scripts/buzz-generate-key.sh
 
-# Relay identity, generated once and kept; losing it changes the relay identity
-pulumi config set buzz:relayPrivateKey "$(openssl rand -hex 32)" --secret
+# Owner identity: your existing Nostr pubkey as npub1... or 64-char hex
+pulumi config set buzz:ownerPubkey <npub1...|64-char-hex>
 
-# Credentials of the bucket-scoped S3 user (see Object storage below)
-pulumi config set buzz:s3/accessKey <access-key> --secret
-pulumi config set buzz:s3/secretKey <secret-key> --secret
+# Relay identity: your own 64-char hex secret key (e.g. openssl rand -hex 32),
+# or the generated one. Keep it stable — a new key is a new relay identity.
+pulumi config set buzz:relayPrivateKey <64-char-hex> --secret
+
+# Bucket and bucket-scoped S3 user; writes credentials to ~/.config/rustfs/buzz.env
+../../scripts/rustfs-provision.sh --user buzz --bucket buzz
+. ~/.config/rustfs/buzz.env
+pulumi config set buzz:s3/accessKey "$AWS_ACCESS_KEY_ID"
+pulumi config set buzz:s3/secretKey "$AWS_SECRET_ACCESS_KEY" --secret
 
 pulumi up
 ```
@@ -40,9 +46,12 @@ so the mounted volume is only a workspace cache. It probes the bucket at startup
 and refuses to serve if the probe fails: wrong credentials show up as a crash
 loop with the probe error in the log, not as broken uploads later.
 
-Create the bucket and a user limited to it in the rustfs console, then put that
-user's credentials in `buzz:s3/accessKey` and `buzz:s3/secretKey`. `buzz:s3/bucket`
-and `buzz:s3/endpoint` default to the in-cluster rustfs Service.
+`../../scripts/rustfs-provision.sh --user buzz --bucket buzz` creates the bucket,
+a user limited to it and the policy, and writes the user's credentials to
+`~/.config/rustfs/buzz.env`. It needs a root `rc` alias pointing at the RustFS
+S3 API — see [Rustfs](../../../components/storage/rustfs/rustfs.md#cli). Pulumi
+does not create the bucket or user. `buzz:s3/bucket` and `buzz:s3/endpoint`
+default to the in-cluster rustfs Service.
 
 ## First session
 
@@ -89,9 +98,10 @@ kubectl exec -n buzz deploy/buzz -c buzz -- \
 `member` (the default) reads and writes the channels it belongs to; `--role admin`
 also grants moderation. This writes the roster directly, so it does not apply the
 invite flow's `auto_join` channels — add the account to each channel it should
-see (channel members sidebar, or `buzz channels add-member`). Admission is also
-only the roster entry: a key with no kind-0 profile shows unnamed until it
-publishes one.
+see (channel members sidebar, or `buzz channels add-member`). A private channel
+needs its owner to add the agent: the agent's own `buzz channels join` returns
+`channel is private`. Admission is also only the roster entry: a key with no
+kind-0 profile shows unnamed until it publishes one.
 
 Agents are additional keypairs admitted this way, so an agent can be given its
 own channels and permissions without sharing a human's identity. The
@@ -111,6 +121,28 @@ When `prometheus:enabled` and `prometheus:enableComponentMonitoring` are true,
 the component creates a `ServiceMonitor` for the relay's `metrics` port (9102)
 and adds a **Buzz** Grafana dashboard covering connections, event ingest,
 requests, search and git latency, auth outcomes, and database and Redis health.
+
+## Reset workspace
+
+Destroys the relay, Postgres, Redis and cache so the next deploy starts from an
+empty workspace on the configured image. The S3 bucket and user are not managed
+by Pulumi, so empty the bucket separately:
+
+```sh
+cd stacks/nostr
+pulumi destroy --yes
+rc object remove --recursive --force rustfs/buzz/
+pulumi up --yes
+```
+
+This removes the bucket's objects even though the bucket, user and policy stay
+(`../../scripts/rustfs-provision.sh --user buzz --bucket buzz --check` verifies
+them). Config that holds `buzz:ownerPubkey`, `buzz:relayPrivateKey` and the S3
+credentials survives, so the relay keeps its identity; rotate the identity
+first with `./scripts/buzz-generate-key.sh` if you want a new one. Agent accounts
+lose their roster and channel memberships too: re-admit each key and rejoin its
+open channels (see the
+[Hermes Buzz connector](../../../ai/components/hermes/hermes.md#buzz)).
 
 ## Backups
 
