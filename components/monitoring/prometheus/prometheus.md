@@ -46,6 +46,17 @@ pulumi config set prometheus:node-exporter/tolerations orangelab/dedicated:NoSch
 Set `prometheus:node-exporter/requiredNodeLabel` to a different label (or `''`
 for every node) to change which nodes export metrics.
 
+## Retention
+
+Prometheus keeps 10 days of metrics by default. Compacted blocks grow by
+roughly 1 GB per day at the current cardinality, so longer retention needs a
+matching `prometheus:storageSize`.
+
+```sh
+pulumi config set prometheus:retention 30d
+pulumi up
+```
+
 ## Email alerts
 
 Alerts are delivered by email when `prometheus:smtp/enabled` is set. The

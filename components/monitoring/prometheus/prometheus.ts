@@ -192,14 +192,15 @@ export class Prometheus extends pulumi.ComponentResource {
                             maximumStartupDurationSeconds: 3600,
                             podMonitorSelectorNilUsesHelmValues: false,
                             probeSelectorNilUsesHelmValues: false,
+                            resources: {
+                                requests: { cpu: '500m', memory: '2Gi' },
+                                limits: { cpu: '2', memory: '4Gi' },
+                            },
+                            retention: config.require(name, 'retention'),
                             ruleSelectorNilUsesHelmValues: false,
                             serviceMonitorSelectorNilUsesHelmValues: false,
                             storageSpec: {
                                 volumeClaimTemplate: this.createVolumeClaimTemplate(),
-                            },
-                            resources: {
-                                requests: { cpu: '500m', memory: '2Gi' },
-                                limits: { cpu: '2', memory: '4Gi' },
                             },
                             tolerations: this.nodes.getTolerations(),
                         },

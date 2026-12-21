@@ -306,6 +306,9 @@ config:
     # prometheus:smtp/from: alerts@example.com
     # prometheus:alertmanager/emailTo: you@example.com
     prometheus:grafana/hostname: grafana
+    # How long metrics are kept. Budget roughly 1 GB of blocks per day at
+    # current cardinality; keep it within prometheus:storageSize.
+    prometheus:retention: 10d
     prometheus:storageSize: 100Gi
     prometheus:alertmanager/storageSize: 5Gi
     prometheus:grafana/storageSize: 10Gi
