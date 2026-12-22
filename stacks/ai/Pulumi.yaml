@@ -306,7 +306,7 @@ config:
     # hermes:buzz/channelModels:
     #     00000000-0000-0000-0000-000000000000:
     #         name: dev
-    #         model: model/coding
+    #         model: coder
     #
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>

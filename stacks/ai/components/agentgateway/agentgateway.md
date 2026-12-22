@@ -85,22 +85,25 @@ OpenCode serves the same model IDs from two paths, and the path selects the bill
 
 ## Virtual models
 
-Virtual models publish a stable client-facing name and route to concrete models. The configured name is the model id clients send and may contain `/`, so `model/default` and `hermes/marta` can coexist. Targets use the same `<provider>/<model>` names as the provider config:
+Virtual models publish a stable client-facing name and route to concrete models. The configured name is the model id clients send and may contain `/`, so `default` and `hermes/marta` can coexist. Targets use the same `<provider>/<model>` names as the provider config:
 
 ```yaml
 agentgateway:virtualModels:
-    model/default:
+    default:
         targets:
             - model: opencode/deepseek-v4.1-flash
-    model/coding:
+    coder:
         targets:
             - model: opencode/deepseek-v4.1-flash
-    model/private:
+    reviewer:
         targets:
-            - model: kubeai/qwen4
+            - model: opencode/deepseek-v4.1-flash
+    private:
+        targets:
+            - model: kubeai/selfforge
 ```
 
-`model/default` and `model/coding` point at DeepSeek; `model/private` points at the local qwen4 model so requests stay on the cluster. The default strategy is `failover`; add `priority` to order fallback targets or `weight` for a `weighted` split. Virtual models must be public and cannot set their own policies. Set the structure with `pulumi config set --path` or in your stack file.
+`default`, `coder`, and `reviewer` point at DeepSeek V4.1 Flash 1214; `private` points at the local selfforge model so requests stay on the cluster. The default strategy is `failover`; add `priority` to order fallback targets or `weight` for a `weighted` split. Virtual models must be public and cannot set their own policies. Set the structure with `pulumi config set --path` or in your stack file.
 
 ## Virtual keys
 
