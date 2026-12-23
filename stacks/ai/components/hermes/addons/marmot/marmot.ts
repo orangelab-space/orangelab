@@ -13,28 +13,26 @@ import { join } from 'node:path';
 import { AddonContext, HermesAddon, ProfileRoute } from '../../addon';
 import { getMarmotProfileRoutes } from './profile-routes';
 
-/**
- * The marmot gateway compares raw hex, so the configured npubs become a
- * comma-separated hex list. The same accounts may invite the agent: the inviter
- * allowlist mirrors the sender allowlist.
- */
-function allowedUsersHex(appName: string): string {
-    return config
-        .requireStringList(appName, 'marmot/allowedUsers')
-        .map(entry => toHexPubkey(entry, `${appName}:marmot/allowedUsers`))
-        .join(',');
+const RELAYS = [
+    'wss://relay.eu.whitenoise.chat',
+    'wss://relay.us.whitenoise.chat',
+];
+
+/** A TOML basic string; JSON string escaping is accepted by TOML. */
+function quote(value: string): string {
+    return JSON.stringify(value);
 }
 
 /**
- * White Noise (Marmot/Nostr) connector. It runs as a sidecar beside the gateway
- * instead of inside it, so a gateway crash or OOM leaves the relay connection
- * alone. The binary is installed into the data volume, so a fresh volume needs
- * no manual step.
+ * White Noise (Marmot/Nostr) connector: marmot-agent as a core sidecar plus the
+ * Python platform plugin inside Hermes. The core owns the socket, allow-list and
+ * account store; the plugin only carries chats between Hermes and that socket.
  *
- * One connector serves the whole application and belongs to the launch profile;
- * messages reach named profiles through `gateway.profile_routes`. The socket
- * path must stay in step with `platforms.marmot` in config.yaml, and inbound
- * media is handed over through a shared emptyDir.
+ * One core serves the whole application and belongs to the launch profile;
+ * messages reach named profiles through `gateway.profile_routes`. The account
+ * home stays where the old connector kept it, so an upgrade keeps the identity
+ * and every group. Both the binary and plugin are installed on the data volume,
+ * so a fresh volume needs no manual step.
  */
 export class Marmot implements HermesAddon {
     readonly name = 'marmot';
@@ -42,29 +40,49 @@ export class Marmot implements HermesAddon {
     readonly home: string;
     readonly socket: string;
     readonly bin: string;
-    readonly sidecarName = 'wn-agent';
+    readonly settings: string;
+    readonly sidecarName = 'marmot-agent';
     readonly mediaVolume = 'marmot-media';
-    /** Where the connector keeps decrypted media, shared with the gateway. */
+    /** Where the core stages inbound files, shared with the gateway. */
     readonly mediaPath = '/opt/marmot-media';
-    /** Where the addon's own ConfigMap volume is mounted; only the sidecar reads it. */
+    /** Where the addon's own ConfigMap volume is mounted; init steps read it. */
     readonly scriptsPath = '/opt/marmot';
-    /** Where its Secret volume is mounted; only the sidecar reads the key. */
+    /** Where its Secret volume is mounted; only the prepare step reads the key. */
     readonly secretPath = '/opt/marmot-secret';
     readonly privateKey: pulumi.Output<string>;
 
+    private readonly owner: string;
+    private readonly people: string[];
+    private readonly filesFrom: string[];
+
     constructor(private readonly ctx: AddonContext) {
+        const appName = ctx.appName;
         // The home keeps the app name: its keypair is the shared account.
         this.home = `${ctx.dataPath}/marmot-agents/${ctx.appName}`;
-        this.socket = `${this.home}/dev/wn-agent.sock`;
-        this.bin = `${ctx.dataPath}/.local/bin/wn-agent`;
+        this.socket = `${this.home}/socket/marmot-agent.sock`;
+        this.settings = `${this.home}/marmot-agent.toml`;
+        this.bin = `${ctx.dataPath}/.local/bin/marmot-agent`;
+        this.filesFrom = [
+            `${ctx.dataPath}/workspace`,
+            `${ctx.dataPath}/audio_cache`,
+            `${ctx.dataPath}/cache/documents`,
+        ];
+
+        this.owner = config.require(appName, 'marmot/owner').trim();
+        const ownerHex = toHexPubkey(this.owner, `${appName}:marmot/owner`);
+        const allowed = config
+            .requireStringList(appName, 'marmot/allowedUsers')
+            .map(entry => toHexPubkey(entry, `${appName}:marmot/allowedUsers`));
+        this.people = [...new Set(allowed.filter(key => key !== ownerHex))];
+
         this.privateKey = (
-            config.getSecret(ctx.appName, 'marmot/privateKey') ??
-            createHexSecret(ctx.parent, `${ctx.appName}-marmot-private-key`)
+            config.getSecret(appName, 'marmot/privateKey') ??
+            createHexSecret(ctx.parent, `${appName}-marmot-private-key`)
         ).apply(value => {
             const key = value.trim().toLowerCase();
             if (!/^[0-9a-f]{64}$/.test(key)) {
                 throw new Error(
-                    `${ctx.appName}:marmot/privateKey must be a 64-character hex secret key.`,
+                    `${appName}:marmot/privateKey must be a 64-character hex secret key.`,
                 );
             }
             return key;
@@ -72,30 +90,70 @@ export class Marmot implements HermesAddon {
     }
 
     /**
-     * Installs the pinned connector next to `kubectl`, verifying the tarball
-     * against the release's published `.sha256`, as upstream documents.
+     * Installs the pinned marmot-agent release and plugin, verifying the tarball
+     * against the release's SHA256SUMS, then prepares the home and settings.
      */
     initContainers(): InitContainerSpec[] {
-        const { dataPath, runtimeUserId } = this.ctx;
+        const { dataPath, image, runtimeUserId } = this.ctx;
+        // The old connector's import-identity seeds a fresh volume from the
+        // configured key; on an existing volume it migrates the old home once.
         return [
             {
-                name: 'install-wn-agent',
+                name: 'install',
                 image: 'alpine:3.24',
-                command: ['sh', `${this.scriptsPath}/install-wn-agent.sh`],
+                command: ['sh', `${this.scriptsPath}/install-marmot-agent.sh`],
                 env: {
                     DATA_PATH: dataPath,
                     USER_ID: String(runtimeUserId),
-                    WN_AGENT_VERSION: config.require(this.ctx.appName, 'marmot/version'),
+                    MARMOT_AGENT_VERSION: config.require(
+                        this.ctx.appName,
+                        'marmot/version',
+                    ),
                 },
                 volumeMounts: [
                     { mountPath: dataPath },
                     { name: this.name, mountPath: this.scriptsPath, readOnly: true },
                 ],
             },
+            {
+                name: 'prepare',
+                image,
+                command: [
+                    '/opt/hermes/.venv/bin/python3',
+                    `${this.scriptsPath}/prepare-marmot.py`,
+                ],
+                env: {
+                    DATA_PATH: dataPath,
+                    HERMES_HOME: dataPath,
+                    HOME: dataPath,
+                    MARMOT_AGENT_BIN: this.bin,
+                    MARMOT_HOME: this.home,
+                    MARMOT_OWNER: this.owner,
+                    MARMOT_SECRET_PATH: this.secretPath,
+                    MARMOT_SETTINGS: this.settings,
+                    MARMOT_SETTINGS_SEED: `${this.scriptsPath}/settings.toml`,
+                    WN_AGENT_BIN: `${dataPath}/.local/bin/wn-agent`,
+                    XDG_CONFIG_HOME: `${dataPath}/.config`,
+                },
+                runAsUser: runtimeUserId,
+                volumeMounts: [
+                    { mountPath: dataPath },
+                    { name: this.name, mountPath: this.scriptsPath, readOnly: true },
+                    {
+                        name: `${this.name}-secret`,
+                        mountPath: this.secretPath,
+                        readOnly: true,
+                    },
+                ],
+                resources: {
+                    requests: { cpu: '50m', memory: '64Mi' },
+                    limits: { cpu: '1', memory: '512Mi' },
+                },
+            },
         ];
     }
 
-    /** The connector itself, running as the runtime user beside the gateway. */
+    /** The core itself, running as the runtime user beside the gateway. */
     sidecars(): SidecarSpec[] {
         return [this.sidecar()];
     }
@@ -109,63 +167,35 @@ export class Marmot implements HermesAddon {
     }
 
     /**
-     * Allowlist, home channel and the connector's location, read by the gateway
-     * from its own env. `gateway setup` judges the platform by env alone.
+     * The core stages inbound files under TMPDIR and the plugin reads the home
+     * from `platforms.marmot.extra.home`; Hermes takes every user the core lets
+     * through via the cleaned `.env`.
      */
     env(): Record<string, pulumi.Input<string> | undefined> {
-        const appName = this.ctx.appName;
-        const allowedUsers = allowedUsersHex(appName);
-        return {
-            MARMOT_AGENT_SOCKET: this.socket,
-            MARMOT_HOME: this.home,
-            MARMOT_AGENT_NAME: config.get(appName, 'marmot/profileName'),
-            MARMOT_ALLOWED_USERS: allowedUsers,
-            MARMOT_HOME_CHANNEL: config.get(appName, 'marmot/homeChannel'),
-            MARMOT_WELCOMER_ALLOWLIST: allowedUsers,
-        };
+        return { TMPDIR: this.mediaPath };
     }
 
-    /**
-     * The gateway env as the `marmot.env` file. A `.env` line wins over the pod
-     * env at load, so seeding the same values replaces a hand edit on the volume.
-     */
-    files(): Record<string, pulumi.Input<string>> {
-        return { 'marmot.env': this.seedEnv() };
-    }
-
-    /** The install step and the sidecar read their scripts from the addon's own volume. */
+    /** The install and prepare scripts plus deploy-managed settings. */
     mountedFiles(): Record<string, pulumi.Input<string>> {
         const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
         return {
-            'install-wn-agent.sh': read('install-wn-agent.sh'),
-            'run-wn-agent.sh': read('run-wn-agent.sh'),
+            'install-marmot-agent.sh': read('install-marmot-agent.sh'),
+            'prepare-marmot.py': read('prepare-marmot.py'),
+            'settings.toml': this.settingsText(),
         };
     }
 
-    /** The Pulumi-managed identity file the sidecar imports into an empty home. */
+    /** The Pulumi-managed identity file the prepare step imports into an empty home. */
     mountedSecretFiles(): Record<string, pulumi.Input<string>> {
         return { 'private-key': this.privateKey };
     }
 
-    /**
-     * The `platforms.marmot` block the launch profile's config needs: the shared
-     * connector's socket and media roots.
-     */
+    /** The `platforms.marmot` block; the plugin reads `home` from `extra`. */
     platforms(): Record<string, unknown> {
         return {
             marmot: {
                 enabled: true,
-                extra: {
-                    home: this.home,
-                    // Outbound files (TTS audio, documents) are refused unless their
-                    // directory is listed here.
-                    media_local_roots: [
-                        `${this.ctx.dataPath}/audio_cache`,
-                        `${this.ctx.dataPath}/cache/documents`,
-                        `${this.home}/dev/inbound-media`,
-                    ],
-                    socket_path: this.socket,
-                },
+                extra: { home: this.home },
             },
         };
     }
@@ -179,20 +209,42 @@ export class Marmot implements HermesAddon {
         return getMarmotProfileRoutes(this.ctx.appName, this.ctx.profiles);
     }
 
+    private settingsText(): string {
+        const name = config.require(this.ctx.appName, 'marmot/profileName').trim();
+        if (!name) {
+            throw new Error(`${this.ctx.appName}:marmot/profileName must not be empty.`);
+        }
+        const invited = `[${this.people.map(quote).join(', ')}]`;
+        const prompt =
+            this.people.length > 0
+                ? `prompt = { people = ${invited} }`
+                : 'prompt = "owner"';
+        return [
+            '# Deploy-managed by OrangeLab hermes:marmot/*; rewritten on every start.',
+            `home = ${quote(this.home)}`,
+            `name = ${quote(name)}`,
+            `relays = [${RELAYS.map(quote).join(', ')}]`,
+            `owner = ${quote(this.owner)}`,
+            prompt,
+            'approve = "owner"',
+            `invite = ${invited}`,
+            `files_from = [${this.filesFrom.map(quote).join(', ')}]`,
+            '',
+            '[connector]',
+            '',
+        ].join('\n');
+    }
+
     private sidecar(): SidecarSpec {
         const { dataPath, image, runtimeUserId } = this.ctx;
         return {
-            command: ['/bin/sh', `${this.scriptsPath}/run-wn-agent.sh`],
+            command: [this.bin, 'run', this.settings],
             env: {
                 HOME: dataPath,
-                MARMOT_HOME: this.home,
-                MARMOT_PRIVATE_KEY_FILE: `${this.secretPath}/private-key`,
-                MARMOT_SOCKET: this.socket,
-                PLUGIN_PATH: `${dataPath}/plugins`,
-                PROFILE_NAME: config.get(this.ctx.appName, 'marmot/profileName'),
-                PROFILE_PICTURE: config.get(this.ctx.appName, 'marmot/profilePicture'),
                 TMPDIR: this.mediaPath,
-                WN_AGENT_BIN: this.bin,
+                // The Hermes image sets XDG_RUNTIME_DIR to a root-only /tmp folder;
+                // the core prefers it over TMPDIR for the attachment inbox.
+                XDG_RUNTIME_DIR: this.mediaPath,
             },
             healthCheck: {
                 exec: {
@@ -219,23 +271,7 @@ export class Marmot implements HermesAddon {
             volumeMounts: [
                 { mountPath: dataPath },
                 { name: this.mediaVolume, mountPath: this.mediaPath },
-                { name: this.name, mountPath: this.scriptsPath, readOnly: true },
-                {
-                    name: `${this.name}-secret`,
-                    mountPath: this.secretPath,
-                    readOnly: true,
-                },
             ],
         };
-    }
-
-    private seedEnv(): pulumi.Input<string> {
-        return pulumi
-            .all(
-                Object.entries(this.env()).map(([key, value]) =>
-                    pulumi.output(value).apply(v => (v ? `${key}=${v}\n` : '')),
-                ),
-            )
-            .apply(lines => lines.join(''));
     }
 }

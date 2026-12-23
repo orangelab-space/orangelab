@@ -309,86 +309,58 @@ Each repository needs its own hook; the route serves all of them.
 ```sh
 # Adds the application's one connector
 pulumi config set hermes:marmot/enabled true
-# Who may message it, as a YAML list; the same accounts may invite it
+# The owner's public key (npub or 64-char hex); only the owner may approve
+pulumi config set hermes:marmot/owner <npub>
+# Other people who may prompt and invite, as a YAML list; the owner is always allowed
 pulumi config set --path 'hermes:marmot/allowedUsers[0]' <npub>
 pulumi config set --path 'hermes:marmot/allowedUsers[1]' <npub>
-# Public Nostr profile published for the account; the defaults live in Pulumi.yaml
+# Public Nostr profile name published for the account; the default lives in Pulumi.yaml
 # pulumi config set hermes:marmot/profileName '<name>'
-# pulumi config set hermes:marmot/profilePicture '<url>'
 # Reuse an existing signing key (64-char hex); unset generates one in Pulumi state
 # pulumi config set --secret hermes:marmot/privateKey <hex>
 pulumi up
 ```
 
-One account serves the whole application and is owned by the `default` profile.
-The connector's signing key is generated and stored in Pulumi state when
-`hermes:marmot/privateKey` is unset; the sidecar imports it into the volume
-before starting the connector, so a fresh volume keeps the same npub. Group
-memberships are MLS state on the volume, so a fresh volume still needs a
-re-invite. Invite it to every group that should reach the agent; the script
-prints its npub:
+One account serves the whole application through a `marmot-agent` core sidecar
+and the `marmot` Hermes plugin. The core owns the allow-list, socket and account
+store; the deploy writes its settings to
+`/opt/data/marmot-agents/hermes/marmot-agent.toml` on every start. Invite the
+account to every group that should reach the agent; the script prints its npub:
 
 ```sh
 ./scripts/wn-agent-npub.sh
 ```
 
-- `allowedUsers`: who may message it; the same accounts may invite it into
-  groups. Required; there is no allow-all mode.
-- The list gates every chat before routing; a route cannot widen it.
-- `privateKey`: optional secret override for an existing identity; changing it
-  on a volume that already holds a different account fails the sidecar start.
+- `owner`: the one account that may approve; it may always prompt and invite.
+  Required.
+- `allowedUsers`: other accounts that may prompt and invite, as npub or 64-char
+  hex; the owner is added automatically. Required; there is no allow-all mode.
+- `privateKey`: signing key for a fresh volume; unset generates one in Pulumi
+  state. Changing it on a volume that already holds a different account fails
+  the prepare step.
 
-A named profile does not get its own npub or connector. Route a sender's messages
-to a profile listed in `hermes:profiles` via `hermes:marmot/npubs` (a map of
-profile to npub or 64-char hex; ignored while `hermes:marmot/enabled` is false):
+On a fresh volume the prepare step imports `privateKey` with the old connector's
+`import-identity`, then `marmot-agent` publishes the key package when it starts,
+so the account keeps the same npub. Group memberships are MLS state on the
+volume, so a fresh volume still needs a re-invite.
 
-```yaml
-hermes:marmot/npubs:
-    alice: npub1...
-    bob: npub1...
-```
+Upgrading from the old `wn-agent` connector runs `marmot-agent import` once on
+the first start. It backs the account home up to a sibling
+`hermes.backup-<timestamp>` folder and keeps the identity and groups; stop the
+old sidecar first by scaling the deployment to `0` before `pulumi up`, or the
+import refuses a home that is still in use.
 
-Or via the CLI:
+`hermes:marmot/homeChannel` and `profilePicture` are no longer used. Set Hermes's
+home channel with `/sethome` in a White Noise chat; marmot-agent's chat ids are
+opaque, so an old hex group id does not map. `./scripts/wn-agent-groups.sh` lists
+the group-to-chat ids recorded in the core's state.
 
-```sh
-pulumi config set --path 'hermes:marmot/npubs.alice' 'npub1...'
-pulumi up
-```
+Named profiles do not get their own connector. `hermes:marmot/npubs` and manual
+`gateway.profile_routes` entries that match the old Marmot hex sender/chat ids no
+longer match marmot-agent's opaque ids.
 
-For a group chat that has no single sender npub, add a `chat_id` route directly in
-the default profile's `config.yaml`:
-
-```yaml
-gateway:
-    multiplex_profiles: true
-    profile_routes:
-        - name: alice-group
-          platform: marmot
-          chat_id: '<marmot-group-id-hex>'
-          profile: alice
-```
-
-Routes declared through `hermes:marmot/npubs` are named `profile-<name>` and updated
-on every start; any other entry in `gateway.profile_routes` is left untouched.
-Messages that match no route use `default`, and replies come from the shared
-account.
-
-After the first invite, save the group as the home channel, where cron and agent
-messages deliver:
-
-```sh
-./scripts/wn-agent-groups.sh
-pulumi config set hermes:marmot/homeChannel <group-id>
-pulumi up
-```
-
-`homeChannel` belongs to the launch profile. A named profile's outbound sends,
-cron jobs and webhook delivery must target a chat routed to that profile. A
-recreated group gets a new id; update `hermes:marmot/homeChannel` and every route
-that names it.
-
-Enabling the connector on an existing install needs `hermes:recreateConfig true`,
-which re-copies the seeded `config.yaml`.
+Enabling the connector on an existing install without a `platforms.marmot` block
+needs `hermes:recreateConfig true`, which re-copies the seeded `config.yaml`.
 
 ## Buzz connector
 

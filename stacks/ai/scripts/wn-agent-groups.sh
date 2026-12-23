@@ -2,19 +2,23 @@
 set -euo pipefail
 
 usage() {
-    cat <<EOF
+    cat <<EOF2
 Usage: $0 [options]
 
-List the Marmot groups a wn-agent connector has received messages from, most
-recent first. Use a group id in a profile route, or as the agent's home channel.
+List the Marmot groups marmot-agent has seen, with the core's opaque chat id for
+each. Group ids are public identifiers; the chat id is the one Hermes sees in
+platform routes.
 
 Optional parameters (defaults match the AI stack):
   --namespace <ns>        Kubernetes namespace (default: hermes)
   --deployment <name>     Deployment whose pod runs the connector (default: hermes)
-  --home <path>           Connector home (default: /opt/data/marmot-agents/hermes)
-  --container <name>      Container holding the inbound spool (default: hermes)
+  --home <path>           Account home (default: /opt/data/marmot-agents/hermes)
+  --container <name>      Container holding the account home (default: hermes)
   -h, --help              Show this help
-EOF
+
+Reads marmot-agent-state.json (the core writes it atomically). Use /sethome in a
+White Noise chat to set Hermes's home channel; the old hex chat ids are gone.
+EOF2
 }
 
 namespace='hermes'
@@ -37,25 +41,25 @@ while (($# > 0)); do
     esac
 done
 
-exec_args=(exec "deploy/$deployment")
+exec_args=("deploy/$deployment")
 if [[ -n $container ]]; then
     exec_args+=(-c "$container")
 fi
 
-#
-# The spool is SQLite; read it in place (read-only) and print group, count and
-# last message time. Group ids are public identifiers, safe to share.
-#
-kubectl -n "$namespace" "${exec_args[@]}" -- python3 -c '
-import sqlite3, sys, time
+kubectl -n "$namespace" exec -i "${exec_args[@]}" -- \
+    /opt/hermes/.venv/bin/python3 - "$home/marmot-agent-state.json" <<'PY'
+import json
+import pathlib
+import sys
 
-db = sys.argv[1]
-conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-rows = conn.execute(
-    "select group_id, count(*), max(created_at) from events "
-    "group by group_id order by max(created_at) desc"
-).fetchall()
-for group, count, seen in rows:
-    stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(seen))
-    print(f"{group}  {count:>4}  {stamp}")
-' "$home/hermes/inbound-spool-v1.sqlite3"
+path = pathlib.Path(sys.argv[1])
+try:
+    state = json.loads(path.read_text(encoding="utf-8"))
+except FileNotFoundError:
+    raise SystemExit("no marmot-agent state yet; the core writes it after the first chat")
+chats = state.get("conversation", {}).get("chats", {})
+if not chats:
+    raise SystemExit("no Marmot groups recorded yet")
+for group, chat in sorted(chats.items()):
+    print(f"{group}  {chat}")
+PY

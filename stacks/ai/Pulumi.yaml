@@ -257,31 +257,40 @@ config:
     #     - alice
     #     - bob
     #
-    # White Noise (Marmot/Nostr) connector as a sidecar; one account serves the
-    # whole application, owned by the default profile.
+    # White Noise (Marmot/Nostr) connector: marmot-agent core sidecar plus its
+    # Hermes platform plugin; one account serves the whole application.
     hermes:marmot/enabled: false
-    hermes:marmot/version: 0.23.0
+    # marmot-agent release (marmot-protocol/marmot-agents).
+    hermes:marmot/version: 0.1.0
+    # Public key of the agent's owner, as npub or 64-char hex. Only this account
+    # may approve; required when marmot/enabled is true.
+    # hermes:marmot/owner: npub1...
+    #
     # Signing key for the White Noise account, as 64-char hex. Generated and kept
     # in Pulumi state when unset; set it to keep an existing npub across a fresh
     # volume. Changing it against a volume with another account fails startup.
     # hermes:marmot/privateKey: <64-char hex>
     #
-    # Who may message the agent, as a YAML list of npub or 64-char hex; the same
-    # accounts may invite it. Required when marmot/enabled is true.
+    # Who may prompt and invite besides the owner, as a YAML list of npub or
+    # 64-char hex. The owner is always allowed. Required when marmot/enabled is
+    # true.
     # hermes:marmot/allowedUsers:
     #     - npub1...
     #
-    # Map named profiles to the sender npub each answers; keys must be listed in
-    # hermes:profiles. Ignored when marmot/enabled is false.
+    # Legacy sender routes for named profiles; keys must be listed in
+    # hermes:profiles. Ignored when marmot/enabled is false. marmot-agent uses
+    # opaque sender and chat ids, so old npub/group-id maps no longer match.
     # hermes:marmot/npubs:
     #     alice: npub1...
     #
-    # Default group for cron and `hermes send` from the default profile; the chat
-    # id of a group the account was invited to.
+    # Deprecated and ignored: marmot-agent's chat ids are opaque. Send /sethome
+    # in a White Noise chat to set Hermes's home channel.
     # hermes:marmot/homeChannel: <group-id-hex>
     #
-    # Public Nostr profile published for the account at start; picture is a URL.
+    # Public Nostr profile name published for the account at start.
     hermes:marmot/profileName: OrangeLab Assistant
+    # Deprecated and ignored by marmot-agent; the account keeps the picture
+    # already published on Nostr.
     hermes:marmot/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
     #
     # Buzz workspace connector: the gateway joins a relay as its own account.

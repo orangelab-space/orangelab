@@ -40,52 +40,61 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 
 ## White Noise connector
 
-- Two artefacts from one [upstream release](https://github.com/marmot-protocol/mdk/releases):
-  the `wn-agent` binary (transport, run as a sidecar) and `hermes-marmot-plugin`
-  (the gateway adapter). `addons/marmot/install-wn-agent.sh` installs and checksum-verifies
-  both on every start. Installing only the binary leaves `platforms.marmot`
-  configured but unregistered, so messages never arrive.
-- One connector serves the whole application. It belongs to the launch profile:
-  home `/opt/data/marmot-agents/<app>`, socket `<home>/dev/wn-agent.sock`, and
-  one `marmot-media` emptyDir shared with the gateway. The home keeps the app name
-  because its keypair is the shared account already invited into groups. The
-  signing key is `marmot/privateKey` (a 64-char hex secret; generated into Pulumi
-  state when unset) and reaches the sidecar as a separate `hermes-marmot-secret`
-  volume, never through env, command args or ConfigMap.
-- Named profiles get no connector and no `platforms.marmot` block. Their
-  White Noise turns arrive through the launch profile's
-  `gateway.profile_routes`; a second adapter on the same account or socket would
-  answer every message twice.
-- The sidecar creates `<home>/dev/outbound-media` before starting the connector. A
-  missing allowed root aborts startup with `io_error NotFound`.
-- After the control socket appears, the sidecar publishes the configured
-  `marmot/profileName` and `marmot/profilePicture` as the account's kind-0
-  profile when the account has none, or when the config differs from the values
-  recorded in `dev/profile-seed.json`. A change made elsewhere is kept across
-  restarts; changing the config publishes again. The same name is passed to the
-  gateway as `MARMOT_AGENT_NAME`, so the display name is also a mention trigger in
-  multi-party groups; explicit mentions and DMs use the account and group metadata.
-- Before starting the connector, the sidecar copies the mounted key to a
-  user-owned 0600 file under `<home>/dev/` and runs `wn-agent import-identity`,
-  then removes the copy. Import is idempotent for the same key and fails when
-  the home already holds a different account, so a mismatched key stops the
-  sidecar instead of minting another npub. After the control socket is up, the
-  sidecar runs `wn-agent bootstrap`, so the account exists and its key package
-  is published. Group memberships and MLS session state remain volume data: a
-  fresh volume imports the configured identity and keeps the same npub, but
-  groups still need a re-invite. Creating with `--no-publish-key-package` leaves
-  invites failing with `there is no usable inbox relay for npub`;
-  `scripts/wn-agent-npub.sh` prints the host-side npub.
-- `marmot/allowedUsers` is a YAML list read from config, converted to hex, and
-  seeded into the launch profile's `.env`; the same list is mirrored into
-  `wn-agent`'s welcomer allowlist, so message senders may also invite it. The
-  list gates intake before routing: a `profile_routes` entry selects the profile
-  that answers, it does not authorize a sender.
-- Match fields on one route combine with AND, and the most specific matching route
-  wins (`user_id` 16, `thread_id` 8, `chat_id` 4, `guild_id` 2); an unmatched
-  message stays with `default`. `marmot/homeChannel` belongs to the launch profile
-  only, so outbound sends from a named shared-bot profile must name a chat routed
-  to that profile.
+- Two upstream releases are installed by `addons/marmot/install-marmot-agent.sh`:
+  `marmot-agent` + `python/marmot_hermes` from
+  [marmot-agents](https://github.com/marmot-protocol/marmot-agents/releases)
+  (`marmot/version`, default `0.1.0`; tarball checked against `SHA256SUMS`), and
+  the old `wn-agent` (`0.23.0`) kept only for `import-identity`. The core binary
+  runs as the `marmot-agent` sidecar; the plugin is replaced in
+  `/opt/data/plugins/marmot` with marker `.marmot-version`.
+- One core serves the whole application and belongs to the launch profile. The
+  account home stays `/opt/data/marmot-agents/<app>` (keeping the old identity
+  and group state), the socket is `<home>/socket/marmot-agent.sock`, and the
+  settings file is `<home>/marmot-agent.toml`. That file is deploy-managed and
+  rewritten on every start by the `marmot-prepare` step; it carries `owner`,
+  `prompt`/`invite` from `allowedUsers` minus the owner, `approve = "owner"`,
+  both White Noise relays, `files_from` (workspace, audio cache, documents),
+  `profileName` as `name`, and an empty `[connector]` section.
+- The `marmot-prepare` init step runs as the runtime uid. On an existing home it
+  runs `marmot-agent import <home> --harness hermes --owner <marmot/owner> --settings <settings>`
+  once when no settings file exists; import creates a sibling
+  `<home>.backup-<timestamp>` and validates the old allow-list before
+  the deploy overwrites the settings. The old sidecar must be stopped first
+  (`scale deployment/hermes --replicas=0`), because the home's runtime lease and
+  old socket cannot be live. On a fresh home it seeds `marmot/privateKey` with
+  the old `wn-agent import-identity` into a temporary 0600 file, then removes
+  it; the new core publishes the key package when it starts. The secret volume
+  is mounted only on this init step, never the sidecar.
+- After import the prepare step rewrites `/opt/data/.env`: every `MARMOT_*` key
+  is removed and `MARMOT_ALLOW_ALL_USERS=true` is appended, so Hermes admits
+  whatever the core already admitted; other env keys survive. This runs after
+  import, which still needs the old `MARMOT_ALLOWED_USERS`. No old socket/media
+  env vars are set. `platforms.marmot` seeds as `{ enabled: true, extra: { home } }`;
+  existing configs with old `extra` keys still work because the plugin reads
+  only `home`.
+- The `marmot-media` emptyDir is shared at `/opt/marmot-media`, with `TMPDIR`
+  set there for core and gateway and `XDG_RUNTIME_DIR` set there for the core
+  (the Hermes image's `/tmp/hermes-runtime` is root-only and would otherwise
+  win for the attachment inbox). Inbound attachments are staged there outside
+  the account home. The sidecar healthcheck connects to the new socket.
+- Named profiles get no connector and no `platforms.marmot` block. Their White
+  Noise turns arrive through the launch profile's `gateway.profile_routes`; a
+  second adapter on the same account or socket would answer every message twice.
+  marmot-agent gives the plugin opaque `c-N`/`u-N` ids (also saved in
+  `<home>/marmot-agent-state.json`), so old hex group/sender routes and
+  `marmot/homeChannel` no longer match. Set Hermes's home channel with `/sethome`
+  in a chat. `scripts/wn-agent-npub.sh` reads the account home's public record
+  and prints the npub; `scripts/wn-agent-groups.sh` prints group ids with their
+  opaque chat ids.
+- `marmot/owner` is required and validated; `marmot/allowedUsers` remains a
+  required YAML list and the owner is always allowed even when omitted from it.
+  `marmot/profilePicture` and `marmot/homeChannel` are kept in configs but
+  ignored. Rollback before the new core opens the store is deleting the settings
+  file and restoring the old plugin; after the core has opened it, stop the pod,
+  restore the import backup over the home, then revert code/config to the old
+  connector (the old installer reinstalls its plugin automatically). Put the
+  backup back only if nothing has happened since, because the old store can
+  reuse keys or replay a prompt.
 
 ## Buzz connector
 
