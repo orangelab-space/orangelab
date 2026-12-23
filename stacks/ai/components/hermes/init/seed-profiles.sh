@@ -5,6 +5,7 @@ set -euo pipefail
 #   DATA_PATH              writable launch profile volume (also profile root)
 #   SEED_PATH              read-only seeded config volume
 #   HERMES_BIN             Hermes CLI inside the image venv
+#   DELEGATION_MODEL       delegated-task model re-applied to the launch profile
 #   MODEL_CONFIG           JSON model block the deploy re-applies on every start
 #   PYTHON_BIN             Python interpreter inside the image venv
 #   PROFILES               comma-separated profile names to create and seed
@@ -42,6 +43,12 @@ apply_reasoning() {
     fi
 }
 
+apply_delegation_model() {
+    if [ -n "${DELEGATION_MODEL:-}" ]; then
+        hermes config set --force delegation.model "$DELEGATION_MODEL"
+    fi
+}
+
 apply_stt() {
     if [ -n "${STT_CONFIG:-}" ]; then
         hermes "$@" config set --force stt "$STT_CONFIG"
@@ -60,6 +67,7 @@ apply_deploy_config() {
 }
 
 apply_deploy_config
+apply_delegation_model
 
 #
 # Launch profile routing

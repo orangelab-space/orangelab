@@ -200,6 +200,10 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   top-level `reasoning_effort`; use a level the route's chat template accepts,
   because an unsupported level is rejected with a 400 and dropped for the
   session.
+- `hermes:delegation/model` pins the model delegated subagents run on for the
+  launch profile; unset inherits the parent model. `seed-profiles` re-applies only
+  `delegation.model`, so the parent's provider, endpoint and key stay inherited
+  and other `delegation` settings remain dashboard-owned.
 - The dashboard memory banner reads the host's `MemAvailable`. On a GPU node
   that shares system RAM with the model, device memory can put available memory
   under the critical threshold while the hermes container uses little. The

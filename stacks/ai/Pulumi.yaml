@@ -212,6 +212,9 @@ config:
     # When set, the deploy re-applies the model block on every start.
     # hermes:model: assistant
     #
+    # Model for delegated subagents; unset inherits hermes:model.
+    # hermes:delegation/model: coder
+    #
     # Main-model thinking level; local routes receive it as reasoning_effort.
     # Use a level the model's chat template accepts.
     hermes:modelReasoningEffort: medium

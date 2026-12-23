@@ -55,8 +55,8 @@ export class HermesConfig {
     }
 
     /**
-     * Seeded once, then owned by the dashboard; the model block is re-applied on
-     * every start when `model` is set, and `recreateConfig` restores the file.
+     * Seeded once, then owned by the dashboard; model and delegation-model are
+     * re-applied on every start, and `recreateConfig` restores the file.
      */
     configYaml(
         platforms: Record<string, unknown>,
@@ -107,6 +107,11 @@ export class HermesConfig {
                 .map(([key, value]) => `${key}\t${JSON.stringify(value)}`)
                 .join('\n'),
         );
+    }
+
+    /** Delegated-task model; absent inherits the parent model. */
+    delegationModel(): string | undefined {
+        return config.get(this.name, 'delegation/model');
     }
 
     /** Main-model thinking level, re-applied on every start. */
@@ -160,6 +165,10 @@ export class HermesConfig {
         const model = this.modelBlock();
         if (model) {
             fragments.push(pulumi.output(model).apply(block => ({ model: block })));
+        }
+        const delegationModel = this.delegationModel();
+        if (delegationModel) {
+            fragments.push({ delegation: { model: delegationModel } });
         }
         const speech = this.args.speech;
         if (speech) {

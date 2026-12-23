@@ -53,6 +53,8 @@ export class HermesInit {
      * a route added later would otherwise never reach an existing install.
      */
     seedProfiles(args: {
+        /** Delegated-task model re-applied to the launch profile on every start. */
+        delegationModel?: string;
         /** JSON model block re-applied on every start; absent leaves dashboard edits. */
         modelConfig?: pulumi.Input<string>;
         /** Tab-separated `key<TAB>json` lines every named profile shares. */
@@ -79,6 +81,9 @@ export class HermesInit {
                 // drops to the runtime user, which cannot create a profile in a
                 // volume the permissions step has not chowned yet.
                 HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
+                ...(args.delegationModel
+                    ? { DELEGATION_MODEL: args.delegationModel }
+                    : {}),
                 ...(args.modelConfig ? { MODEL_CONFIG: args.modelConfig } : {}),
                 MODEL_REASONING_EFFORT: args.modelReasoningEffort,
                 PROFILES: args.profiles,

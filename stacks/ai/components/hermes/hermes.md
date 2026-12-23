@@ -63,6 +63,14 @@ re-applies the whole model block to the launch profile and every profile in
 `hermes:profiles` on each start; dashboard edits to that block are overwritten.
 Without it, the model block stays dashboard-owned.
 
+`hermes:delegation/model` sets the model for delegated subagents on the launch
+profile; when unset they inherit `hermes:model`. The deploy re-applies only
+`delegation.model` on each start, keeping the parent's provider and endpoint.
+
+```sh
+pulumi config set hermes:delegation/model coder
+```
+
 `hermes:modelReasoningEffort` (default `medium`) is re-applied as
 `agent.reasoning_effort` to the launch profile and every profile on each start.
 A local OpenAI-compatible route receives it as the top-level `reasoning_effort`.

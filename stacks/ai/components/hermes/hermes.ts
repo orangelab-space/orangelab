@@ -255,6 +255,7 @@ export class Hermes extends pulumi.ComponentResource {
             initContainers: [
                 init.seed(envFiles),
                 init.seedProfiles({
+                    delegationModel: hermesConfig.delegationModel(),
                     modelConfig: hermesConfig.modelConfig(),
                     profileConfig: hermesConfig.profileConfig(
                         plugins,
