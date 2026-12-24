@@ -46,7 +46,8 @@ config:
     agentgateway:hostname: agentgateway
     agentgateway:hostname-llm: ai
     agentgateway:version: v1.8.1
-    # Map of provider name to {baseUrl, models}; auth uses <provider>/apiKey secrets
+    # Map of provider name to {baseUrl, models, requestHeaders?}; auth uses <provider>/apiKey secrets.
+    # requestHeaders (e.g. x-opencode-session for OpenCode Go) applies only to that provider's models.
     # agentgateway:providers: see components/agentgateway/agentgateway.md
     # A provider hosted by another component (hermes) needs only baseUrl/models: the
     # gateway mints its credential, exported in apps.hermes.apiServerKey.
@@ -56,10 +57,6 @@ config:
     # Virtual models: map name to {strategy, targets: [{model, priority|weight}]};
     # the name is the client-facing model id, so it may contain '/'.
     # agentgateway:virtualModels: see components/agentgateway/agentgateway.md
-    #
-    # Upstream request headers, used only when the client sends none; a client
-    # value wins. OpenCode Go models need x-opencode-session from non-agent clients.
-    # agentgateway:requestHeaders: map of header name to value
     #
     # Virtual keys generated per client, exposed in apps.agentgateway.apiKeys
     agentgateway:clients: default

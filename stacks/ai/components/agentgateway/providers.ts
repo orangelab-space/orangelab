@@ -12,6 +12,8 @@ export interface ProviderSpec {
     clientPrefix: string;
     models: string[];
     name: string;
+    /** Static headers added to requests to this provider's models. */
+    requestHeaders: Record<string, string>;
 }
 
 export class ProviderModels {
@@ -71,6 +73,20 @@ export class ProviderModels {
                                               },
                                           }
                                         : {}),
+                                    ...(Object.keys(provider.requestHeaders).length > 0
+                                        ? {
+                                              headers: {
+                                                  request: {
+                                                      set: Object.entries(
+                                                          provider.requestHeaders,
+                                                      ).map(([name, value]) => ({
+                                                          name,
+                                                          value,
+                                                      })),
+                                                  },
+                                              },
+                                          }
+                                        : {}),
                                     transformations: [
                                         {
                                             expression: `llmRequest.model.stripPrefix("${provider.clientPrefix}/")`,
@@ -114,10 +130,8 @@ export class ProviderModels {
                         `${this.appName}:providers.${name} must be an object.`,
                     );
                 }
-                const { baseUrl, clientPrefix, models } = value as Record<
-                    string,
-                    unknown
-                >;
+                const { baseUrl, clientPrefix, models, requestHeaders } =
+                    value as Record<string, unknown>;
                 if (typeof baseUrl !== 'string' || !baseUrl) {
                     throw new Error(
                         `${this.appName}:providers.${name}.baseUrl must be a non-empty string.`,
@@ -146,6 +160,7 @@ export class ProviderModels {
                     clientPrefix: clientPrefix ?? name,
                     models: models as string[],
                     name,
+                    requestHeaders: this.parseRequestHeaders(name, requestHeaders),
                 };
             })
             .sort((a, b) => a.name.localeCompare(b.name));
@@ -170,6 +185,33 @@ export class ProviderModels {
             }
         }
         return providers;
+    }
+
+    private parseRequestHeaders(
+        provider: string,
+        raw: unknown,
+    ): Record<string, string> {
+        if (raw === undefined) return {};
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+            throw new Error(
+                `${this.appName}:providers.${provider}.requestHeaders must map header names to values.`,
+            );
+        }
+        return Object.fromEntries(
+            Object.entries(raw as Record<string, unknown>).map(([header, value]) => {
+                if (!/^[a-z0-9-]+$/i.test(header)) {
+                    throw new Error(
+                        `${this.appName}:providers.${provider}.requestHeaders has invalid header name '${header}'.`,
+                    );
+                }
+                if (typeof value !== 'string' || !value) {
+                    throw new Error(
+                        `${this.appName}:providers.${provider}.requestHeaders.${header} must be a non-empty string.`,
+                    );
+                }
+                return [header, value];
+            }),
+        );
     }
 
     private createSecrets(): Map<string, kubernetes.core.v1.Secret> {

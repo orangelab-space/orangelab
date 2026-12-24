@@ -26,8 +26,8 @@ pulumi config set --path 'agentgateway:providers.ollama.baseUrl' 'http://ollama.
 pulumi config set --path 'agentgateway:providers.ollama.models[0]' 'gemma4'
 pulumi config set --path 'agentgateway:providers.opencode.baseUrl' 'https://opencode.ai/inference/go/openai/v1'
 pulumi config set --path 'agentgateway:providers.opencode.models[0]' 'deepseek-v4.1-flash'
-# OpenCode Go needs a session id; clients that send one keep it
-pulumi config set --path 'agentgateway:requestHeaders.x-opencode-session' 'orangelab-gateway'
+# OpenCode Go needs a session id; applies only to this provider's models
+pulumi config set --path 'agentgateway:providers.opencode.requestHeaders.x-opencode-session' 'orangelab-gateway'
 pulumi config set agentgateway:clients open-webui,opencode
 pulumi config set --secret agentgateway:opencode/apiKey <provider-key>
 pulumi up
@@ -81,7 +81,7 @@ The generated credential is exported for the hosting component (`apps.hermes.api
 An agent that serves several profiles declares one provider per profile, named
 after it and pointed at its `/p/<profile>/v1` path; see [hermes](../hermes/hermes.md).
 
-OpenCode serves the same model IDs from two paths, and the path selects the bill: `/inference/go/openai/v1` draws on an OpenCode Go subscription, `/inference/openai/v1` charges the Console pay-as-you-go balance. Both accept the same Console API key. Models outside the Go catalog are only on the balance path, so put them under a second provider if you need them. Go also requires an `x-opencode-session` header; `agentgateway:requestHeaders` supplies it because clients that are not coding agents do not send one. A client-sent value always wins over the configured fallback.
+OpenCode serves the same model IDs from two paths, and the path selects the bill: `/inference/go/openai/v1` draws on an OpenCode Go subscription, `/inference/openai/v1` charges the Console pay-as-you-go balance. Both accept the same Console API key. Models outside the Go catalog are only on the balance path, so put them under a second provider if you need them. Go also requires an `x-opencode-session` header; set it under `providers.opencode.requestHeaders` so it applies only to that provider's models. Provider `requestHeaders` are static values and replace a client-sent header of the same name.
 
 ## Virtual models
 
