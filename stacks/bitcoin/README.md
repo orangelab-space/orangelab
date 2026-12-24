@@ -10,6 +10,7 @@ Components related to Bitcoin network nodes and related services.
 - [Bitcoin Knots](./components/bitcoin-knots/bitcoin-knots.md) - A conservative fork of Bitcoin Core focused on stability and improvements.
 - [Bitcoin Core](./components/bitcoin-core/bitcoin-core.md) - The reference implementation of the Bitcoin protocol.
 - [Electrs](./components/electrs/electrs.md) - Efficient Electrum Server implementation for wallet synchronization.
+- [LNbits](./components/lnbits/lnbits.md) - Multi-user Lightning accounts, payments, and extension platform.
 - [Mempool](./components/mempool/mempool.md) - Full-stack block explorer and visualization tool.
 
 ## Migrate from Root Stack

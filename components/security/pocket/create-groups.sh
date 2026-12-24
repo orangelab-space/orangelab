@@ -114,6 +114,8 @@ app_users() {
             --friendly-name "Users - Bitcoin/Mempool" \
         --group albyhub-users \
             --friendly-name "Users - Bitcoin/Alby Hub" \
+        --group lnbits-users \
+            --friendly-name "Users - Bitcoin/LNbits" \
         --group forgejo-users \
             --friendly-name "Users - Dev/Forgejo" \
         --group nextcloud-users \

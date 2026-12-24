@@ -92,6 +92,17 @@ config:
     # Held at 0.11.x: 0.12 needs bitcoind -rest=1, Bitcoin Core 31+ (not Knots 29) and a full reindex
     electrs:image: getumbrel/electrs:v0.11.1
 
+    lnbits:enabled: false
+    lnbits:hostname: lnbits
+    lnbits:image: lnbits/lnbits:v1.7.1
+    lnbits:storageSize: 1Gi
+    # Admin dashboard and DB-stored settings; keep true unless deploying a public env-authoritative instance
+    lnbits:adminUi: true
+    # Allow /register and first Pocket ID login to create accounts
+    lnbits:allowNewAccounts: false
+    # Pocket ID groups allowed to sign in (unset = unrestricted)
+    lnbits:auth/allowedGroups: admin,lnbits-users
+
     mempool:enabled: false
     mempool:frontend/hostname: mempool
     mempool:frontend/image: mempool/frontend:v3.3.2

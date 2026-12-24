@@ -5,6 +5,7 @@ import { AlbyHub } from './components/albyhub/albyhub';
 import { BitcoinCore } from './components/bitcoin-core/bitcoin-core';
 import { BitcoinKnots } from './components/bitcoin-knots/bitcoin-knots';
 import { Electrs } from './components/electrs/electrs';
+import { LNBits } from './components/lnbits/lnbits';
 import { Mempool } from './components/mempool/mempool';
 import { RpcUser } from './utils/rpc-user';
 
@@ -70,6 +71,8 @@ const albyhub =
           })
         : undefined;
 
+const lnbits = config.isEnabled('lnbits') ? new LNBits('lnbits') : undefined;
+
 const bitcoinUserPasswords = Object.fromEntries(
     Object.entries(bitcoinUsers).map(([user, password]) => [
         user,
@@ -82,6 +85,7 @@ export const endpoints = mergeEndpointExports(
     bitcoinCore,
     bitcoinKnots,
     electrs,
+    lnbits,
     mempool,
 );
 
