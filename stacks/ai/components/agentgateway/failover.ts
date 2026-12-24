@@ -66,19 +66,19 @@ export class FailoverPolicy {
 }
 
 function parseRetryStatusCodes(appName: string): number[] {
-    const raw = config.getObject(appName, 'retryStatusCodes');
-    if (raw === undefined) return [];
-    if (!Array.isArray(raw)) {
-        throw new Error(`${appName}:retryStatusCodes must be a YAML list of status codes.`);
-    }
-    const codes = (raw as unknown[]).map((item: unknown) => {
-        const code: unknown =
-            typeof item === 'string' && /^\d+$/.test(item.trim())
-                ? Number(item.trim())
-                : item;
-        if (typeof code !== 'number' || !Number.isInteger(code) || code < 400 || code > 599) {
+    const raw = config.get(appName, 'retryStatusCodes');
+    if (raw === undefined || raw.trim() === '') return [];
+    const codes = raw.split(',').map(item => {
+        const trimmed = item.trim();
+        const code = Number(trimmed);
+        if (
+            !/^\d+$/.test(trimmed) ||
+            !Number.isInteger(code) ||
+            code < 100 ||
+            code > 599
+        ) {
             throw new Error(
-                `${appName}:retryStatusCodes has invalid HTTP status code '${String(item)}'.`,
+                `${appName}:retryStatusCodes has invalid HTTP status code '${trimmed}'.`,
             );
         }
         return code;

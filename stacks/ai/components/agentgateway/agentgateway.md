@@ -110,11 +110,11 @@ agentgateway:virtualModels:
 `default`, `coder`, and `reviewer` point at DeepSeek V4.1 Flash 1214; `private` points at the local selfforge model so requests stay on the cluster. The default strategy is `failover`; add `priority` to order fallback targets or `weight` for a `weighted` split. Virtual models must be public and cannot set their own policies. Set the structure with `pulumi config set --path` or in your stack file.
 
 Failover evicts on 5xx and connection failures by default. To also fail over on
-other responses and retry the request on the next priority, list extra status
-codes:
+other responses and retry the request on the next priority, list comma-separated
+extra status codes:
 
 ```sh
-pulumi config set --path 'agentgateway:retryStatusCodes[0]' 402
+pulumi config set agentgateway:retryStatusCodes 402,123
 pulumi up
 ```
 
