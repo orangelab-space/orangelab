@@ -66,7 +66,9 @@ export class Application {
         this.debug = config.getBoolean(appName, 'debug') ?? false;
         this.auth = new Auth(appName);
         this.smtp = new Smtp(appName);
-        this.oidc = this.auth.getOidc(args?.oidc);
+        // Only an OIDC-enabled application resolves `<app>:auth` as an OIDC
+        // provider; other components may use `auth` for their own mechanism.
+        this.oidc = args?.oidc ? this.auth.getOidc(args.oidc) : undefined;
         const routeOidc = args?.oidc?.protectRoutes ? this.oidc : undefined;
         this.metadata = new Metadata(
             appName,
