@@ -29,7 +29,7 @@ export class Routstrd extends pulumi.ComponentResource {
         const authMode = this.requireAuthMode();
         if (config.getBoolean(name, 'network/public') && !authMode) {
             throw new Error(
-                `${name}:network/public requires ${name}:auth/type=nostr — routstrd has no HTTP authentication and would expose its Cashu wallet`,
+                `${name}:network/public requires ${name}:auth=nostr — routstrd has no HTTP authentication and would expose its Cashu wallet`,
             );
         }
 
@@ -90,11 +90,11 @@ export class Routstrd extends pulumi.ComponentResource {
     }
 
     private requireAuthMode(): AuthMode | undefined {
-        const value = config.get(this.name, 'auth/type');
+        const value = config.get(this.name, 'auth');
         if (value === undefined) return undefined;
         if (!(AUTH_MODES as readonly string[]).includes(value)) {
             throw new Error(
-                `${this.name}:auth/type must be one of ${AUTH_MODES.join(', ')} (got "${value}")`,
+                `${this.name}:auth unsupported value '${value}'. Use: ${AUTH_MODES.join(', ')}.`,
             );
         }
         return value as AuthMode;
@@ -201,14 +201,14 @@ export class Routstrd extends pulumi.ComponentResource {
     }
 
     private adminPubkeys(): string[] {
-        const admins = config.getStringList(this.name, 'auth/allowAdmins') ?? [];
+        const admins = config.getStringList(this.name, 'auth/allowedAdmins') ?? [];
         if (admins.length === 0) {
             throw new Error(
-                `${this.name}:auth/allowAdmins must list at least one npub or hex pubkey when auth is enabled`,
+                `${this.name}:auth/allowedAdmins must list at least one npub or hex pubkey when auth is enabled`,
             );
         }
         return admins.map(value =>
-            toHexPubkey(value, `${this.name}:auth/allowAdmins`),
+            toHexPubkey(value, `${this.name}:auth/allowedAdmins`),
         );
     }
 }

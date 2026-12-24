@@ -3,7 +3,7 @@ set -eu
 
 # Env:
 #   ROUTSTRD_DIR              shared data dir (/data)
-#   ROUTSTRD_AUTH_ADMIN_NPUBS operator admin npubs from auth/allowAdmins
+#   ROUTSTRD_AUTH_ADMIN_NPUBS operator admin npubs from auth/allowedAdmins
 #   ROUTSTRD_AUTH_*           auth proxy host/port/upstream/public URL
 
 # The daemon's own npub is always an admin so the pod CLI stays usable.

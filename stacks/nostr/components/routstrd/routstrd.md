@@ -11,7 +11,7 @@
 
 OpenAI-compatible AI routing daemon for the [Routstr](https://routstr.com/) network. Discovers inference providers over Nostr, verifies Enclava TEE attestations, and pays per request from an in-process Cashu wallet.
 
-- **Private by default** — `routstrd` has no HTTP authentication; `routstrd:network/public` is rejected unless `routstrd:auth/type` enables the auth proxy sidecar.
+- **Private by default** — `routstrd` has no HTTP authentication; `routstrd:network/public` is rejected unless `routstrd:auth` enables the auth proxy sidecar.
 - **In-cluster API** — reachable at `http://routstrd.routstrd:8008/v1` from other stacks (e.g. Open WebUI, Hermes, Agentgateway) or via its private tailnet URL.
 
 ## Installation
@@ -82,7 +82,7 @@ curl https://ai.<domain>/v1/chat/completions \
 #### Direct
 
 - Endpoint: `https://routstrd.<domain>/v1` (or `http://routstrd.routstrd:8008/v1` in-cluster)
-- Auth: none when `routstrd:auth/type` is unset; with the auth proxy, use a client `sk-...` key as Bearer / `x-api-key`
+- Auth: none when `routstrd:auth` is unset; with the auth proxy, use a client `sk-...` key as Bearer / `x-api-key`
 - Bypasses agentgateway routing, fallback, and virtual keys
 
 ```sh
@@ -98,16 +98,16 @@ curl https://routstrd.<domain>/v1/chat/completions \
 Public exposure requires the `routstrd-auth` sidecar:
 
 ```sh
-pulumi config set routstrd:auth/type nostr
-pulumi config set --path 'routstrd:auth/allowAdmins[0]' npub1...
+pulumi config set routstrd:auth nostr
+pulumi config set --path 'routstrd:auth/allowedAdmins[0]' npub1...
 pulumi config set routstrd:network/public true
 pulumi up
 ```
 
-- `auth/type: nostr` runs `routstrd-auth` in the pod sharing `/data`; the daemon listens on `127.0.0.1:8009`, the proxy on port `8008` (`auth` is reserved for OIDC on the Application).
-- `auth/allowAdmins` (YAML list of npubs/hex) grants admin role and wallet operations; the daemon's own npub is always seeded as admin for the pod CLI.
+- `auth: nostr` runs `routstrd-auth` in the pod sharing `/data` and authenticates operators by Nostr identity (NIP-98); the daemon listens on `127.0.0.1:8009`, the proxy on port `8008`.
+- `auth/allowedAdmins` (YAML list of npubs/hex) grants admin role and wallet operations; the daemon's own npub is always seeded as admin for the pod CLI.
 - Inference clients need an API key (`Bearer sk-...` or `x-api-key`); management endpoints use NIP-98 from registered npubs.
-- Unset `auth/type` = no proxy; `network/public` is rejected and inference has no auth.
+- Unset `auth` = no proxy; `network/public` is rejected and inference has no auth.
 - `routstrd:auth/image` defaults to the Cloudron-packaged `routstrd-auth` v0.2.3 image.
 
 After enabling auth, create a client key for agentgateway and store it:
