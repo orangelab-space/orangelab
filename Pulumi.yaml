@@ -90,7 +90,7 @@ config:
     #   - wss://relay.example.com
 
     headscale:enabled: false
-    headscale:image: headscale/headscale:v0.29.8
+    headscale:image: headscale/headscale:v0.29.9
     headscale:hostname: headscale
     headscale:storageSize: 1Gi
     headscale:network/public: true
