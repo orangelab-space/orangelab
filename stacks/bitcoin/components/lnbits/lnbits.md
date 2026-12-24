@@ -36,7 +36,9 @@ An init step runs database migrations and creates the local superuser if it is
 missing, from `lnbits:superuser/username` and secret
 `lnbits:superuser/password`. `lnbits:superuser/id` (32 hex chars) is the
 superuser account ID; it is generated when unset, or set it explicitly to adopt
-an existing account.
+an existing account. This sets `SUPER_USER` directly instead of relying on the
+Admin UI first-run prompt described in the LNbits
+[Super User guide](https://docs.lnbits.com/guide/core/super-user).
 
 `lnbits:adminUi` defaults to `true` and shows the Admin dashboard; its editable
 settings are stored in the LNbits database. Leave it enabled; set it to `false`
@@ -108,10 +110,17 @@ pulumi up
 ```
 
 When `lnbits:nwc/pairingUrl` is set, the component selects `NWCWallet`; unset it
-to return to `VoidWallet`. See the LNbits
-[funding-source documentation](https://docs.lnbits.com/guide/wallets/).
+to return to `VoidWallet`. This follows the LNbits
+[funding-source convention](https://docs.lnbits.com/guide/wallets/)
+(`LNBITS_BACKEND_WALLET_CLASS` plus the backend's variables), but the component
+only wires NWC and VoidWallet today. Other LNbits backends (Strike, LND, CLN,
+etc.) need their backend class and credentials added to the component; changing
+the funding source only in the Admin UI is overwritten by the component-managed
+settings on restart. Switching backends also requires the new backend to cover
+the existing LNbits wallet balances.
 
 With `lnbits:adminUi: false`, the admin dashboard pages are unavailable; manage
 extensions with `lnbits-cli extensions …` and settings through Pulumi config.
-With the Admin UI enabled, editable settings (including funding source) live in
-the LNbits database rather than Pulumi config.
+With the Admin UI enabled, other editable settings live in the LNbits database;
+the component-managed base URL, OIDC, funding source, and account settings are
+re-synced from Pulumi config on each start.
