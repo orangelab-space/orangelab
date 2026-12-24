@@ -1,7 +1,7 @@
-import { config } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import { createHash } from 'node:crypto';
+import { ProviderSpec, ProviderType } from './providers';
 
 const rateKeys = new Set([
     'cacheRead',
@@ -14,6 +14,13 @@ const rateKeys = new Set([
     'perPage',
     'reasoning',
 ]);
+
+const catalogProviderIds: Partial<Record<ProviderType, string>> = {
+    Bedrock: 'aws.bedrock',
+    Gemini: 'gcp.gemini',
+    TogetherAI: 'togetherai',
+    VertexAI: 'gcp.vertex_ai',
+};
 
 export interface ModelCatalog {
     sources: {
@@ -31,18 +38,9 @@ export class ModelCostCatalog {
         private readonly appName: string,
         private readonly namespace: pulumi.Input<string>,
         private readonly parent: pulumi.Resource,
+        providers: ProviderSpec[],
     ) {
-        const modelCosts = config.getObject(appName, 'modelCosts');
-        if (modelCosts === undefined) return;
-        if (!isRecord(modelCosts)) {
-            throw new Error(`${appName}:modelCosts must be a map.`);
-        }
-        if ('metadata' in modelCosts) {
-            throw new Error(
-                `${appName}:modelCosts must not set metadata; it is applied as an overlay.`,
-            );
-        }
-
+        const modelCosts = buildModelCosts(providers);
         const catalog = JSON.stringify(normalizeModelCosts(modelCosts));
         const name = `${appName}-model-costs-${createHash('sha256')
             .update(catalog)
@@ -71,6 +69,40 @@ export class ModelCostCatalog {
             ],
         };
     }
+}
+
+function buildModelCosts(providers: ProviderSpec[]): Record<string, unknown> {
+    const catalog: Record<string, { models: Record<string, unknown> }> = {};
+    for (const provider of providers) {
+        const providerId =
+            catalogProviderIds[provider.providerType] ??
+            provider.providerType.toLowerCase();
+        const providerCatalog = (catalog[providerId] ??= { models: {} });
+        for (const [model, definition] of Object.entries(provider.models)) {
+            const entry = {
+                rates: definition.rates ?? { input: 0, output: 0 },
+                ...(definition.limits ? { limits: definition.limits } : {}),
+            };
+            const existing = providerCatalog.models[model];
+            if (
+                existing !== undefined &&
+                JSON.stringify(existing) !== JSON.stringify(entry)
+            ) {
+                throw new Error(
+                    `${provider.name} model '${model}' has different costs than another ${provider.providerType} provider; the shared cost catalog cannot distinguish them.`,
+                );
+            }
+            providerCatalog.models[model] = entry;
+        }
+    }
+    return {
+        providers: Object.fromEntries(
+            Object.entries(catalog).map(([providerId, entry]) => [
+                providerId,
+                { models: entry.models },
+            ]),
+        ),
+    };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

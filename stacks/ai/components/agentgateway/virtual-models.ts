@@ -84,12 +84,16 @@ export class VirtualModels {
 
         const availableModels = new Set(
             providers.flatMap(provider =>
-                provider.models.map(model => `${provider.clientPrefix}/${model}`),
+                Object.keys(provider.models).map(
+                    model => `${provider.clientPrefix}/${model}`,
+                ),
             ),
         );
         const concreteResourceNames = new Set(
             providers.flatMap(provider =>
-                provider.models.map(model => toResourceName(`${provider.name}-${model}`)),
+                Object.keys(provider.models).map(model =>
+                    toResourceName(`${provider.name}-${model}`),
+                ),
             ),
         );
         const virtualResourceNames = new Map<string, string>();

@@ -46,13 +46,13 @@ config:
     agentgateway:hostname: agentgateway
     agentgateway:hostname-llm: ai
     agentgateway:version: v1.8.1
-    # Map of provider name to {baseUrl, models, requestHeaders?}; auth uses <provider>/apiKey secrets.
+    # Map of provider name to {baseUrl, providerType?, models, requestHeaders?}; auth uses <provider>/apiKey secrets.
+    # models maps upstream model names to {rates?, limits?}; missing rates are zero.
+    # providerType defaults to OpenAI and matches AgentgatewayModel.spec.provider.
     # requestHeaders (e.g. x-opencode-session for OpenCode Go) applies only to that provider's models.
     # agentgateway:providers: see components/agentgateway/agentgateway.md
     # A provider hosted by another component (hermes) needs only baseUrl/models: the
     # gateway mints its credential, exported in apps.hermes.apiServerKey.
-    # Cost rates per model for analytics; see components/agentgateway/agentgateway.md
-    # agentgateway:modelCosts: map of providers/models/rates
     #
     # Virtual models: map name to {strategy, targets: [{model, priority|weight}]};
     # the name is the client-facing model id, so it may contain '/'.

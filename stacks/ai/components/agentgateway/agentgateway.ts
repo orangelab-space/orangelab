@@ -70,7 +70,7 @@ export class Agentgateway extends pulumi.ComponentResource {
             this,
             providers.specs,
         );
-        const costCatalog = new ModelCostCatalog(name, namespace, this);
+        const costCatalog = new ModelCostCatalog(name, namespace, this, providers.specs);
 
         const parametersName = this.createParameters(dashboard, costCatalog);
         const gateway = this.createGateway(parametersName);

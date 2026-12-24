@@ -23,9 +23,11 @@ OpenAI-compatible gateway that puts any number of OpenAI-compatible providers be
 cd stacks/ai
 pulumi config set agentgateway:enabled true
 pulumi config set --path 'agentgateway:providers.ollama.baseUrl' 'http://ollama.ollama:11434/v1'
-pulumi config set --path 'agentgateway:providers.ollama.models[0]' 'gemma4'
+pulumi config set --path 'agentgateway:providers.ollama.models["gemma4"].rates.input' 0
+pulumi config set --path 'agentgateway:providers.ollama.models["gemma4"].rates.output' 0
 pulumi config set --path 'agentgateway:providers.opencode.baseUrl' 'https://opencode.ai/inference/go/openai/v1'
-pulumi config set --path 'agentgateway:providers.opencode.models[0]' 'deepseek-v4.1-flash'
+pulumi config set --path 'agentgateway:providers.opencode.models["deepseek-v4.1-flash"].rates.input' 0.12
+pulumi config set --path 'agentgateway:providers.opencode.models["deepseek-v4.1-flash"].rates.output' 0.48
 # OpenCode Go needs a session id; applies only to this provider's models
 pulumi config set --path 'agentgateway:providers.opencode.requestHeaders.x-opencode-session' 'orangelab-gateway'
 pulumi config set agentgateway:clients open-webui,opencode
@@ -37,7 +39,7 @@ Ollama needs no key; the `opencode/apiKey` secret is only required for providers
 
 ## Providers and models
 
-`agentgateway:providers` maps a provider name to its OpenAI-compatible endpoint and models:
+`agentgateway:providers` maps a provider name to its endpoint, provider type, headers and models:
 
 | Provider   | `baseUrl`                                    | Client model                   |
 | ---------- | -------------------------------------------- | ------------------------------ |
@@ -45,6 +47,8 @@ Ollama needs no key; the `opencode/apiKey` secret is only required for providers
 | `opencode` | `https://opencode.ai/inference/go/openai/v1` | `opencode/deepseek-v4.1-flash` |
 
 The name is arbitrary. `baseUrl` can point at an in-cluster service or an external API; it must be an OpenAI-compatible `/v1` endpoint. Clients request `<provider>/<model>`; the prefix is stripped before the request reaches the upstream.
+
+`models` is a map keyed by upstream model name; each entry may carry analytics `rates` (USD per 1M tokens; omitted rates are zero) and `limits` (such as `context`). `providerType` defaults to `OpenAI` and selects the `AgentgatewayModel.spec.provider` type; it can be any value from the agentgateway provider list (`Anthropic`, `Gemini`, `Bedrock`, `VertexAI`, …). Provider-specific settings for native types are not exposed yet.
 
 `clientPrefix` overrides that first half, so several providers can publish one
 namespace — one Hermes profile per provider, all reachable as `hermes/<profile>`:
@@ -150,35 +154,22 @@ Agentgateway's admin interface binds to loopback, so a small Caddy sidecar expos
 
 The request log uses a SQLite database in the proxy pod's temporary volume. History is lost when the pod restarts; Prometheus metrics provide the durable view. Prompt and completion content is stored in that database (`frontendPolicies.accessLog.database.llm: full`), so the Logs page shows full conversations.
 
-Costs come from a model cost catalog. Agentgateway ships a built-in catalog for common public models; models it does not know show tokens but no cost. Add an overlay in the stack config:
+Costs and model metadata live on each model definition under its provider. The component generates the agentgateway model catalog from them, grouped by `providerType`:
 
 ```yaml
-agentgateway:modelCosts:
-    providers:
-        openai:
-            models:
-                deepseek-v4.1-flash:
-                    rates: { input: '0.30', output: '1.20', cacheRead: '0.006' }
-                gemma4:
-                    rates: { input: '0', output: '0' }
+agentgateway:providers:
+    opencode:
+        baseUrl: https://opencode.ai/inference/openai/v1
+        models:
+            deepseek-v4.1-flash:
+                rates: { input: '0.12', output: '0.48', cacheRead: '0.0024' }
+                limits: { context: 1048576 }
+            gemma4: {}
 ```
 
-Rates are USD per 1M tokens. The provider id is `openai` because these models use the OpenAI-compatible provider, and the model names are the upstream names. Set the structure with `pulumi config set --path` or in your stack file.
+Rates are USD per 1M tokens; omitted `rates` default to zero. `limits.context` is reported by `/v1/models` as `context_window`/`context_length`, which clients use to size prompts. Numeric rate values are normalized to strings, including `inputAudio`, `outputAudio`, and values inside `cacheWriteDetails`.
 
-The overlay also carries model metadata. Set `limits.context` to the window the server actually serves; `/v1/models` then reports `context_window` and `context_length`, which clients use to size their prompts:
-
-```yaml
-agentgateway:modelCosts:
-    providers:
-        openai:
-            models:
-                qwen4:
-                    limits: { context: 131072 }
-```
-
-Weighted and conditional virtual models report the smallest target limits. Failover virtual models do so from agentgateway v1.8.1; before that, point the client at the concrete model or use weighted routing.
-
-This is an overlay on the built-in catalog, so don't set top-level `metadata`; a catalog with `metadata` is treated as a base catalog instead of an overlay. Numeric rate values are normalized to strings, including `inputAudio`, `outputAudio`, and values inside `cacheWriteDetails`.
+Providers with the same `providerType` and upstream model name share one catalog entry; if they specify different costs the deploy fails rather than silently picking one. Weighted and conditional virtual models report the smallest target limits; failover virtual models do so from agentgateway v1.8.1.
 
 ### Pocket ID
 
