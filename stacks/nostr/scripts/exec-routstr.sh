@@ -7,7 +7,6 @@ set -euo pipefail
 namespace=routstrd
 deployment=routstrd
 container=routstrd
-binary=/data/bin/routstrd
 
 usage() {
     cat <<EOF
@@ -42,4 +41,9 @@ if [[ -t 0 && -t 1 ]]; then
     kubectl_args+=(-it)
 fi
 
-exec kubectl "${kubectl_args[@]}" -- "$binary" "$@"
+exec kubectl "${kubectl_args[@]}" -- sh -c '
+    if [ -x /usr/local/bin/routstrd ]; then
+        exec /usr/local/bin/routstrd "$@"
+    fi
+    exec /data/bin/routstrd "$@"
+' sh "$@"
