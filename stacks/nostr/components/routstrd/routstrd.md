@@ -29,8 +29,9 @@ pulumi up
 Run routstrd CLI commands inside the pod with `./scripts/exec-routstr.sh`:
 
 ```sh
-./scripts/exec-routstr.sh wallet status
-./scripts/exec-routstr.sh balance
+./scripts/exec-routstr.sh wallet status   # wallet state, active/default mint, recovery
+./scripts/exec-routstr.sh balance         # wallet balance and provider API-key balances
+./scripts/exec-routstr.sh models          # curated models; add --all for the full catalog
 ```
 
 `receive <amount>` prints a terminal QR and invoice, then waits until paid; each
