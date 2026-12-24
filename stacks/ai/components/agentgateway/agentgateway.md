@@ -25,26 +25,31 @@ pulumi config set agentgateway:enabled true
 pulumi config set --path 'agentgateway:providers.ollama.baseUrl' 'http://ollama.ollama:11434/v1'
 pulumi config set --path 'agentgateway:providers.ollama.models["gemma4"].rates.input' 0
 pulumi config set --path 'agentgateway:providers.ollama.models["gemma4"].rates.output' 0
-pulumi config set --path 'agentgateway:providers.opencode.baseUrl' 'https://opencode.ai/inference/go/openai/v1'
+pulumi config set --path 'agentgateway:providers.opencode.baseUrl' 'https://opencode.ai/inference/openai/v1'
 pulumi config set --path 'agentgateway:providers.opencode.models["deepseek-v4.1-flash"].rates.input' 0.12
 pulumi config set --path 'agentgateway:providers.opencode.models["deepseek-v4.1-flash"].rates.output' 0.48
-# OpenCode Go needs a session id; applies only to this provider's models
-pulumi config set --path 'agentgateway:providers.opencode.requestHeaders.x-opencode-session' 'orangelab-gateway'
+# OpenCode Go is a separate provider on the /go/ path and needs a session id
+pulumi config set --path 'agentgateway:providers.opencode-go.baseUrl' 'https://opencode.ai/inference/go/openai/v1'
+pulumi config set --path 'agentgateway:providers.opencode-go.models["deepseek-v4.1-flash"].rates.input' 0.12
+pulumi config set --path 'agentgateway:providers.opencode-go.models["deepseek-v4.1-flash"].rates.output' 0.48
+pulumi config set --path 'agentgateway:providers.opencode-go.requestHeaders.x-opencode-session' 'orangelab-gateway'
 pulumi config set agentgateway:clients open-webui,opencode
 pulumi config set --secret agentgateway:opencode/apiKey <provider-key>
+pulumi config set --secret agentgateway:opencode-go/apiKey <provider-key>
 pulumi up
 ```
 
-Ollama needs no key; the `opencode/apiKey` secret is only required for providers that authenticate.
+Ollama needs no key; the `opencode/apiKey` and `opencode-go/apiKey` secrets are only required for providers that authenticate.
 
 ## Providers and models
 
 `agentgateway:providers` maps a provider name to its endpoint, provider type, headers and models:
 
-| Provider   | `baseUrl`                                    | Client model                   |
-| ---------- | -------------------------------------------- | ------------------------------ |
-| `ollama`   | `http://ollama.ollama:11434/v1`              | `ollama/gemma4`                |
-| `opencode` | `https://opencode.ai/inference/go/openai/v1` | `opencode/deepseek-v4.1-flash` |
+| Provider      | `baseUrl`                                    | Client model                      |
+| ------------- | -------------------------------------------- | --------------------------------- |
+| `ollama`      | `http://ollama.ollama:11434/v1`              | `ollama/gemma4`                   |
+| `opencode`    | `https://opencode.ai/inference/openai/v1`    | `opencode/deepseek-v4.1-flash`    |
+| `opencode-go` | `https://opencode.ai/inference/go/openai/v1` | `opencode-go/deepseek-v4.1-flash` |
 
 The name is arbitrary. `baseUrl` can point at an in-cluster service or an external API; it must be an OpenAI-compatible `/v1` endpoint. Clients request `<provider>/<model>`; the prefix is stripped before the request reaches the upstream.
 
@@ -85,7 +90,7 @@ The generated credential is exported for the hosting component (`apps.hermes.api
 An agent that serves several profiles declares one provider per profile, named
 after it and pointed at its `/p/<profile>/v1` path; see [hermes](../hermes/hermes.md).
 
-OpenCode serves the same model IDs from two paths, and the path selects the bill: `/inference/go/openai/v1` draws on an OpenCode Go subscription, `/inference/openai/v1` charges the Console pay-as-you-go balance. Both accept the same Console API key. Models outside the Go catalog are only on the balance path, so put them under a second provider if you need them. Go also requires an `x-opencode-session` header; set it under `providers.opencode.requestHeaders` so it applies only to that provider's models. Provider `requestHeaders` are static values and replace a client-sent header of the same name.
+OpenCode serves the same model IDs from two paths, and the path selects the bill: `/inference/go/openai/v1` draws on a Go subscription, `/inference/openai/v1` charges the Console pay-as-you-go balance. Declare each as its own provider (`opencode-go` and `opencode`) with the same Console API key under `<provider>/apiKey`. Go also requires an `x-opencode-session` header from non-agent clients; set it under `providers.opencode-go.requestHeaders` so it applies only to that provider's models. Provider `requestHeaders` are static values and replace a client-sent header of the same name.
 
 ## Virtual models
 
