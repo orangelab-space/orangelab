@@ -189,6 +189,7 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 [Nostr](./stacks/nostr/README.md):
 
 - [`buzz`](./stacks/nostr/components/buzz/buzz.md) - Team workspace where humans and agents share rooms
+- [`routstrd`](./stacks/nostr/components/routstrd/routstrd.md) - OpenAI-compatible AI router over Nostr with Cashu payments
 
 # Documentation
 

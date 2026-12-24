@@ -8,6 +8,7 @@ operators).
 ## Components
 
 - [Buzz](./components/buzz/buzz.md) — Team workspace where humans and agents share rooms
+- [Routstrd](./components/routstrd/routstrd.md) — OpenAI-compatible AI router over Nostr with Enclava TEE verification and Cashu payments
 
 ## Configure Applications
 
@@ -37,3 +38,16 @@ pulumi up
 
 See [buzz.md](./components/buzz/buzz.md) for the object-store setup, the first
 session and what to back up.
+
+### Routstrd
+
+```sh
+cd stacks/nostr
+pulumi config set routstrd:enabled true
+# (Optional) Enclava TEE routing policy: off | auto | required
+pulumi config set routstrd:teeMode auto
+pulumi up
+```
+
+See [routstrd.md](./components/routstrd/routstrd.md) for wallet funding, TEE
+provider inspection, and client setup.

@@ -39,3 +39,17 @@ config:
     # buzz:s3/accessKey: <access key>
     # buzz:s3/secretKey:
     #   secure: <secret key>
+
+    routstrd:enabled: false
+    routstrd:hostname: routstrd
+    routstrd:image: docker.io/alpine:3.24
+    # Releases: https://github.com/Routstr/routstrd/releases
+    routstrd:version: 0.6.3
+    routstrd:storageSize: 1Gi
+    # The volume holds the wallet. Takes effect once longhorn:backupEnabled is on
+    # in the core stack.
+    routstrd:storage/backupEnabled: true
+    # routstrd:mintUrl: https://mint.minibits.cash # default
+    # routstrd:mintUrl: https://mint.cubabitcoin.org
+    # Enclava TEE routing policy: off | auto | required
+    routstrd:teeMode: auto
