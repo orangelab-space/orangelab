@@ -33,6 +33,12 @@ Run routstrd CLI commands inside the pod with `./scripts/exec-routstr.sh`:
 ./scripts/exec-routstr.sh balance
 ```
 
+`receive <amount>` prints a terminal QR and invoice, then waits until paid; each
+invocation creates a new invoice. `balance --api-keys` prints stored provider API
+keys in plaintext — run it only in your own terminal. See
+[routstrd operating notes](../../spec/routstrd.md) for the funding and failover
+test runbook.
+
 ### 1. Fund the Cashu wallet
 
 ```sh

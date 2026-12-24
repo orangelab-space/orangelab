@@ -125,8 +125,11 @@ pulumi up
 
 This adds a health policy to concrete models (evicting for 30s, with
 `consecutiveFailures: 1`) and a gateway retry policy (one retry) for those
-codes plus 5xx. For example, 402 makes a wallet-empty routstrd target fall over
-to its OpenCode fallback instead of returning `insufficient_balance`.
+codes plus 5xx. For example, a 402 from a wallet-empty routstrd target evicts
+it so subsequent requests use its OpenCode fallback; the failing request itself
+can still return `insufficient_balance`. Eviction state is held in gateway
+memory, so after the target is funded requests may keep using the fallback
+until the eviction expires.
 
 ## Virtual keys
 

@@ -14,6 +14,7 @@
 - Never kill a running `pulumi up` to "unstick" it — it leaves pending operations and orphaned resources. Let it finish or fail on its own.
 - **Recovery from a killed `pulumi up`**: an update interrupted from the outside (rather than one that failed) leaves the stack showing an active update while its state has no pending operations. Clear it with `pulumi cancel --yes`, then re-run the deploy. A _failed_ update is different: it leaves pending operations in state, and re-running the deploy clears them.
 - Run long `pulumi up` commands in the background, so an interrupted tool call does not kill the update mid-flight.
+- **Commands that wait on a person or external event** (payments, confirmations, interactive prompts): run them in the background and redirect output to a file instead of piping through `sed`/`head`, which block-buffers and hides later output. For example, `routstrd receive <amount>` prints a QR/invoice then polls until paid, and each run creates a new invoice — start it once, share the invoice, and clean up the polling CLI after payment.
 
 ## Architectural Principles
 
@@ -91,6 +92,7 @@ Stop and ask when you encounter:
 - **Deprecation markers**: comments about future changes or TODOs
 - **Type mismatches**: a value used as boolean in one place but string/enum in another
 - **Defaults from a single use case**: a hardcoded value that matched the original caller (e.g., a port) may not be a sensible library default — make app-specific values required parameters
+- **Renaming an existing config key**: when a working key might be reused or renamed to match a convention, present reuse vs consistency with pros and cons and ask before changing it. A key name mentioned in a request is an example, not a rename instruction.
 
 Even if the change seems straightforward, these signals may indicate the current pattern is intentionally simplified (YAGNI) or needs expansion.
 
@@ -100,6 +102,7 @@ Even if the change seems straightforward, these signals may indicate the current
 - **Secrets stay local**: Prefer `pulumi config` (run in the stack folder) or `pulumi config --cwd <stack> --stack <name>` to read config. Note how Pulumi CLI handles secrets:
     - `pulumi config get <key>` **always** prints the plaintext value, even for secrets (and does **not** accept a `--show-secrets` flag). Therefore, agents must **never** run `pulumi config get` on a secret key; give the user `pulumi config get <key>` to run in their own terminal.
     - `pulumi config` (listing all entries) and `pulumi stack output` redact secrets unless `--show-secrets` is passed. Agents must never pass `--show-secrets`; when a secret value is needed by the user, give them `pulumi config get <key>` or `pulumi stack output --show-secrets` to run themselves so plaintext secrets never traverse the session. Reading non-secret config values (paths, sizes, flags) is fine via the agent.
+    - Never pass CLI flags that dump stored credentials. `routstrd balance --api-keys` prints provider API keys in plaintext; use `routstrd balance` or `wallet status`, and leave `--api-keys` for the user to run in their own terminal.
     - Installer output and `/etc/systemd/system/k3s-*.service` contain the k3s cluster token. Don't paste them into chat, issues or commits.
 - **Config defaults live in `Pulumi.yaml` only**, never duplicated in code. If a setting has a default there, read it with the `require*` accessor (`config.requireBoolean`, `config.requireNumber`, …) rather than `config.getBoolean(…) ?? false` — the `??` form leaves the same default in two places where it can drift. Reserve `get*` plus `??` for settings that have no default anywhere. Image tags are defaults too: `<app>:image` and per-GPU `<app>:<gpu>/image`, never constants in the component.
 - **Narrow config edits**: change the specific key with `pulumi config set --path`; don't rewrite a whole map or remove a definition to test one entry. Idle config is still useful — leave it unless removal is the task. If removal is required, capture the current value first so it can be restored.
