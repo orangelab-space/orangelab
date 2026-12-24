@@ -6,6 +6,7 @@ set -eu
 #   ROUTSTRD_VERSION   routstrd release to install, e.g. 0.6.3
 #   ROUTSTRD_MINT_URL  optional default Cashu mint override
 #   ROUTSTRD_TEE_MODE  Enclava TEE routing policy: off | auto | required
+#   AUTH_URL           optional auth proxy origin written to config.json authUrl
 
 apk add --no-cache libstdc++ ca-certificates jq >/dev/null
 
@@ -61,8 +62,9 @@ if [ ! -f "$cfg" ]; then
     printf '{}\n' > "$cfg"
 fi
 
-jq --arg mode "$ROUTSTRD_TEE_MODE" \
-    '.enclava = ((.enclava // {}) + {mode: $mode}) | .updateCheck = false' \
+jq --arg mode "$ROUTSTRD_TEE_MODE" --arg authUrl "${AUTH_URL:-}" \
+    '.enclava = ((.enclava // {}) + {mode: $mode}) | .updateCheck = false |
+     (if $authUrl != "" then .authUrl = $authUrl else del(.authUrl) end)' \
     "$cfg" > "$work/config.json"
 mv "$work/config.json" "$cfg"
 

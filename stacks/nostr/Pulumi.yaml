@@ -49,6 +49,13 @@ config:
     # The volume holds the wallet. Takes effect once longhorn:backupEnabled is on
     # in the core stack.
     routstrd:storage/backupEnabled: true
+    # Auth proxy sidecar: unset = disabled (network/public rejected); nostr = routstrd-auth
+    # routstrd:auth/type: nostr
+    # Admin npubs/hex allowed management and wallet operations when auth is enabled
+    # routstrd:auth/allowAdmins: [npub1...]
+    # Cloudron-packaged routstrd-auth v0.2.3 image
+    routstrd:auth/image: ghcr.io/sh1ftred/routstrd-pro:20261126-032445-7a8f5a5e7
+    #
     # routstrd:mintUrl: https://mint.minibits.cash # default
     # routstrd:mintUrl: https://mint.cubabitcoin.org
     # Enclava TEE routing policy: off | auto | required
