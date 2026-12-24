@@ -1,6 +1,7 @@
 import { config } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
+import { ModelHealth } from './failover';
 
 export interface ProviderSpec {
     baseUrl: string;
@@ -31,6 +32,7 @@ export class ProviderModels {
          * hosting component may be enabled without being routed through the gateway.
          */
         private readonly generatedKeys: Record<string, pulumi.Input<string>> = {},
+        private readonly health?: ModelHealth,
     ) {
         this.specs = this.parseProviders();
         this.secrets = this.createSecrets();
@@ -73,6 +75,7 @@ export class ProviderModels {
                                               },
                                           }
                                         : {}),
+                                    ...(this.health ? { health: this.health } : {}),
                                     ...(Object.keys(provider.requestHeaders).length > 0
                                         ? {
                                               headers: {

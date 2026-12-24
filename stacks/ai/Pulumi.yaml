@@ -58,6 +58,10 @@ config:
     # the name is the client-facing model id, so it may contain '/'.
     # agentgateway:virtualModels: see components/agentgateway/agentgateway.md
     #
+    # Extra HTTP status codes (besides 5xx) that evict a model and retry the next
+    # failover target, e.g. 402 when the routstrd wallet is empty.
+    # agentgateway:retryStatusCodes: [402]
+    #
     # Virtual keys generated per client, exposed in apps.agentgateway.apiKeys
     agentgateway:clients: default
     # agentgateway:auth: pocket

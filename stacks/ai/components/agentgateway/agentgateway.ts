@@ -4,6 +4,7 @@ import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
 import { ClientAuth } from './client-auth';
 import { Dashboard } from './dashboard';
+import { FailoverPolicy } from './failover';
 import { ModelCostCatalog } from './model-catalog';
 import { ProviderModels } from './providers';
 import { VirtualModels } from './virtual-models';
@@ -53,12 +54,14 @@ export class Agentgateway extends pulumi.ComponentResource {
 
         this.installCharts();
         const dashboard = new Dashboard(name, namespace, gatewayName, this);
+        const failover = new FailoverPolicy(name, namespace, gatewayName, this);
         const providers = new ProviderModels(
             name,
             namespace,
             gatewayName,
             this,
             this.providerApiKeys,
+            failover.modelHealth,
         );
         const virtualModels = new VirtualModels(
             name,
@@ -74,6 +77,7 @@ export class Agentgateway extends pulumi.ComponentResource {
         const modelResources = providers.createModels(gateway);
         virtualModels.createResources(gateway, modelResources);
         auth.attach(gateway);
+        failover.attach(gateway);
         const ui = dashboard.createService(gateway);
 
         this.apiUrl = pulumi.interpolate`http://${gatewayName}.${namespace}.svc.cluster.local/v1`;
