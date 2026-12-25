@@ -33,7 +33,7 @@ pulumi config set albyhub:fromVolume albyhub
 pulumi config set albyhub:enabled true
 
 # Lock version
-pulumi config set albyhub:image ghcr.io/getalby/hub:v1.24.4
+pulumi config set albyhub:image ghcr.io/getalby/hub:v1.24.11
 
 # Optional
 pulumi config set albyhub:storageSize 5Gi

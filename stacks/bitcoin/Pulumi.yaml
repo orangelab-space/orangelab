@@ -25,7 +25,7 @@ config:
 
     albyhub:enabled: false
     albyhub:hostname: albyhub
-    albyhub:image: ghcr.io/getalby/hub:v1.24.10
+    albyhub:image: ghcr.io/getalby/hub:v1.24.11
     albyhub:storageSize: 5Gi
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     albyhub:auth/allowedGroups: admin,albyhub-users
