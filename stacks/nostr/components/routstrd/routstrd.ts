@@ -45,7 +45,6 @@ export class Routstrd extends pulumi.ComponentResource {
         }
 
         const teeMode = config.requireEnum(name, 'teeMode', TEE_MODES);
-        const mintUrl = config.get(name, 'mintUrl');
         const scripts = Object.fromEntries(
             ['install-routstrd.sh', 'start-auth.sh', 'start-daemon.sh'].map(file => [
                 file,
@@ -57,7 +56,7 @@ export class Routstrd extends pulumi.ComponentResource {
         this.app.addStorage().addConfigVolume({ name: 'init', files: scripts });
 
         const authUrl = authMode ? this.app.network.getHttpEndpointInfo().url : undefined;
-        const initContainers = [this.installContainer(teeMode, mintUrl, authUrl)];
+        const initContainers = [this.installContainer(teeMode, authUrl)];
 
         if (authMode) {
             assert(authUrl, 'auth deployment requires a public endpoint URL');
@@ -69,7 +68,6 @@ export class Routstrd extends pulumi.ComponentResource {
 
     private installContainer(
         teeMode: string,
-        mintUrl: string | undefined,
         authUrl: pulumi.Input<string> | undefined,
     ): InitContainerSpec {
         return {
@@ -78,7 +76,6 @@ export class Routstrd extends pulumi.ComponentResource {
             command: ['sh', '/init/install-routstrd.sh'],
             env: {
                 DATA_PATH: '/data',
-                ...(mintUrl ? { ROUTSTRD_MINT_URL: mintUrl } : {}),
                 ...(authUrl ? { AUTH_URL: authUrl } : {}),
                 ROUTSTRD_TEE_MODE: teeMode,
                 ROUTSTRD_VERSION: config.require(this.name, 'version'),

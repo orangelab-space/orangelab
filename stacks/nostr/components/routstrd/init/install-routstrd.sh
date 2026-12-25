@@ -4,7 +4,6 @@ set -eu
 # Env:
 #   DATA_PATH          writable data volume (/data)
 #   ROUTSTRD_VERSION   routstrd release to install, e.g. 0.6.3
-#   ROUTSTRD_MINT_URL  optional default Cashu mint override
 #   ROUTSTRD_TEE_MODE  Enclava TEE routing policy: off | auto | required
 #   AUTH_URL           optional auth proxy origin written to config.json authUrl
 
@@ -69,11 +68,6 @@ jq --arg mode "$ROUTSTRD_TEE_MODE" --arg authUrl "${AUTH_URL:-}" \
 mv "$work/config.json" "$cfg"
 
 wallet_cfg="$ROUTSTRD_WALLET_DIR/config.json"
-if [ -n "${ROUTSTRD_MINT_URL:-}" ]; then
-    jq --arg mint "$ROUTSTRD_MINT_URL" '.defaultMintUrl = $mint' \
-        "$wallet_cfg" > "$work/wallet-config.json"
-    mv "$work/wallet-config.json" "$wallet_cfg"
-fi
 
 chmod 700 "$DATA_PATH"
 chmod 600 "$cfg" "$wallet_cfg"

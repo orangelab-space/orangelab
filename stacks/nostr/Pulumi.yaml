@@ -55,8 +55,5 @@ config:
     # routstrd:auth/allowedAdmins: [npub1...]
     # Cloudron-packaged routstrd-auth v0.2.3 image
     routstrd:auth/image: ghcr.io/sh1ftred/routstrd-pro:20261126-032445-7a8f5a5e7
-    #
-    # routstrd:mintUrl: https://mint.minibits.cash # default
-    # routstrd:mintUrl: https://mint.cubabitcoin.org
     # Enclava TEE routing policy: off | auto | required
     routstrd:teeMode: auto

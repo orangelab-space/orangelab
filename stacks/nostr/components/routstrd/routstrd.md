@@ -126,19 +126,19 @@ pulumi -C stacks/ai config set --secret agentgateway:routstrd/apiKey '<sk-key>'
 
 ### Default Cashu mint
 
-Unset, routstrd uses its built-in default (`https://mint.minibits.cash/Bitcoin`).
-To choose another default — for example Cuba:
+The wallet uses `https://mint.minibits.cash/Bitcoin` as its default mint and also
+trusts `https://mint.cubabitcoin.org` out of the box; receiving a Cashu token
+auto-trusts its HTTPS mint. The default is wallet state, not Pulumi config —
+change it with the CLI:
 
 ```sh
-pulumi config set routstrd:mintUrl https://mint.cubabitcoin.org
-pulumi up
+./scripts/exec-routstr.sh wallet mints set-default https://mint.cubabitcoin.org
 ```
 
-The wallet also trusts `https://mint.cubabitcoin.org` out of the box; receiving
-a Cashu token auto-trusts its HTTPS mint. The configured mint becomes the
-default for new Lightning invoices and wallet operations (`--mint-url` overrides
-it per command). Changing it does not remove existing mints, and existing
-balances stay where they are.
+The default applies to new Lightning invoices and wallet operations
+(`--mint-url` overrides it per command). Changing it or receiving a token at
+another mint does not remove existing mints, and existing balances stay where
+they are.
 
 ### Enclava TEE routing
 
