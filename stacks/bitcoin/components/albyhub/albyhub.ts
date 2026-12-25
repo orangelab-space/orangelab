@@ -44,7 +44,7 @@ export class AlbyHub extends pulumi.ComponentResource {
                 WORK_DIR: '/data/albyhub',
                 PORT: '8080',
                 LOG_LEVEL: this.app.debug ? '5' : '4',
-                LDK_ELECTRUM_SERVER: pulumi.interpolate`tcp://${this.args.electrsUrl}`,
+                ELECTRUM_SERVER: pulumi.interpolate`tcp://${this.args.electrsUrl}`,
                 LDK_ANNOUNCEMENT_ADDRESSES: config.get(
                     this.name,
                     'LDK_ANNOUNCEMENT_ADDRESSES',
