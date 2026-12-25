@@ -172,7 +172,7 @@ When OIDC is enabled:
 
 ## Upgrades
 
-`open-webui:image` is pinned (`v0.14.0-slim` by default). Keep it pinned: a
+`open-webui:image` is pinned (`v0.14.3-slim` by default). Keep it pinned: a
 rolling tag such as `main-slim` lets any `pulumi up` pick up a new version, and a
 minor upgrade runs a database migration as a side effect of an unrelated change.
 Upgrade deliberately by bumping the tag and deploying that on its own.

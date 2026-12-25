@@ -123,7 +123,7 @@ config:
     # Open WebUI's own Ollama client: models come from agentgateway, and the image
     # default (host.docker.internal:11434) logs a connection error on every refresh.
     open-webui:ENABLE_OLLAMA_API: 'false'
-    open-webui:image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+    open-webui:image: ghcr.io/open-webui/open-webui:v0.14.3-slim
     # Model backends are configured in the Admin UI. When agentgateway is enabled,
     # its OpenAI-compatible endpoint is connected automatically.
     # Pocket ID groups allowed to sign in (unset = unrestricted)
@@ -224,7 +224,7 @@ config:
     hermes:trustedProxies: '10.42.0.0/16,10.43.0.0/16'
     # Re-copy the seeded config.yaml on the next deploy, discarding dashboard edits.
     hermes:recreateConfig: false
-    hermes:cluster/kubectlVersion: v1.36.6
+    hermes:cluster/kubectlVersion: v1.38.0
     # Read-only cluster access and the scheduled watchdog.
     hermes:cluster/enabled: true
     # Watchdog cron expression; runs only while cluster/enabled is true.
@@ -235,7 +235,7 @@ config:
     # enough to start. Enable it when the token is set.
     hermes:github/enabled: false
     # gh CLI release installed into the profile volume.
-    hermes:github/ghVersion: 2.107.0
+    hermes:github/ghVersion: 2.108.0
     # Fine-grained PAT for gh and git; required when github/enabled is true.
     # hermes:github/GITHUB_TOKEN: <token>
     #
@@ -311,7 +311,7 @@ config:
     # Buzz workspace connector: the gateway joins a relay as its own account.
     hermes:buzz/enabled: false
     # sprig image carrying the `buzz` CLI the adapter shells out to; pin by digest.
-    hermes:buzz/cli/image: ghcr.io/block/buzz-sprig@sha256:1c4662055629397b08bb04979b2424845be103a93a1b6d6a01798364c2c7670a
+    hermes:buzz/cli/image: ghcr.io/block/buzz-sprig@sha256:d2a92788521b6a399fce65b1b0ba95a099904a3c899ee6c4d0f0d2a1d46ddade
     # Relay URL and the agent's key, whose identity must already be a relay member.
     # hermes:buzz/relayUrl: https://buzz.example.com
     # hermes:buzz/privateKey: <nsec>
