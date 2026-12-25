@@ -96,7 +96,7 @@ command -v rc >/dev/null 2>&1 || {
     exit 1
 }
 
-if ! rc alias list 2>/dev/null | awk '{print $1}' | grep -qx "$alias_name"; then
+if ! rc alias list 2>/dev/null | awk '{print $1}' | grep -x "$alias_name" >/dev/null; then
     printf "rc alias '%s' not found. Create it with root credentials first.\n" \
         "$alias_name" >&2
     exit 1
@@ -125,7 +125,7 @@ policy_exists() {
     rc admin policy info "$alias_name" "$policy" >/dev/null 2>&1
 }
 policy_attached() {
-    rc admin user info "$alias_name" "$user" 2>/dev/null | grep -Fq "$policy"
+    rc admin user info "$alias_name" "$user" 2>/dev/null | grep -F "$policy" >/dev/null
 }
 
 read_password_from_file() {

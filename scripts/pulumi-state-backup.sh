@@ -96,7 +96,7 @@ for binary in jq pulumi rc; do
         }
 done
 
-if ! rc alias list 2>/dev/null | awk '{print $1}' | grep -qx "$alias_name"; then
+if ! rc alias list 2>/dev/null | awk '{print $1}' | grep -x "$alias_name" >/dev/null; then
     printf "rc alias '%s' not found. Create it first (see docs/pulumi.md).\n" "$alias_name" >&2
     exit 1
 fi
