@@ -179,7 +179,7 @@ BRANCHES=${direction.branches.join(',')}
         script: new kubernetes.core.v1.ConfigMap(
             `${args.appName}-mirror-sync`,
             { metadata, data },
-            { parent: args.parent },
+            { parent: args.parent, deleteBeforeReplace: true },
         ),
     };
 }
@@ -211,7 +211,7 @@ function createCredential(
                 TARGET_TOKEN: config.requireSecret(args.appName, direction.tokenKey),
             },
         },
-        { parent: args.parent },
+        { parent: args.parent, deleteBeforeReplace: true },
     );
 }
 
