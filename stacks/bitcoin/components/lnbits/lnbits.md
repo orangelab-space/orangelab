@@ -25,6 +25,7 @@ Longhorn volume mounted at `/app/data`.
 ```sh
 cd stacks/bitcoin
 pulumi config set lnbits:enabled true
+pulumi config set lnbits:hostname wallet # endpoint and Lightning Address domain
 pulumi config set lnbits:superuser/username admin
 pulumi config set --secret lnbits:superuser/password '<strong-password>'
 # Optional: allow /register and first Pocket ID login account creation
@@ -49,6 +50,13 @@ With `false`, the admin dashboard pages are disabled, while the normal user GUI
 `lnbits:allowNewAccounts` controls both username/password registration and
 creation of LNbits accounts on first Pocket ID sign-in. It is `false` by default;
 set it to `true` and run `pulumi up`.
+
+`lnbits:allowCustomLightningAddresses` defaults to `false`: wallet Lightning
+Addresses are generated and read-only, but a superuser can still assign one from
+the Users page. Set it to `true` and run `pulumi up` to let wallet owners edit
+their address in wallet settings. The Lightning Address domain is
+`lnbits:hostname` (default `lnbits`), so `<name>@<hostname>.<domain>` follows the
+endpoint.
 
 Until a funding source is configured, LNbits uses VoidWallet and shows its
 "funding source unavailable" banner; payments stay disabled.
