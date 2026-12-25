@@ -98,6 +98,8 @@ config:
     lnbits:storageSize: 1Gi
     # Admin dashboard and DB-stored settings; keep true unless deploying a public env-authoritative instance
     lnbits:adminUi: true
+    # Allow wallet owners to edit their Lightning Address; admins can still assign an LNURL in Users
+    lnbits:allowCustomLightningAddresses: false
     # Allow /register and first Pocket ID login to create accounts
     lnbits:allowNewAccounts: false
     # Pocket ID groups allowed to sign in (unset = unrestricted)

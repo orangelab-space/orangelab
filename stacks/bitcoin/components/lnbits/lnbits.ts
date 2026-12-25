@@ -34,6 +34,10 @@ export class LNBits extends pulumi.ComponentResource {
         const oidc = this.app.oidc;
         const adminUi = config.requireBoolean(this.name, 'adminUi');
         const allowNewAccounts = config.requireBoolean(this.name, 'allowNewAccounts');
+        const allowCustomLightningAddresses = config.requireBoolean(
+            this.name,
+            'allowCustomLightningAddresses',
+        );
         const endpointUrl = this.app.network.getHttpEndpointInfo().url;
         const ports: ServicePort[] = [{ name: 'http', port: 5000 }];
         const authSecretKey =
@@ -75,6 +79,8 @@ export class LNBits extends pulumi.ComponentResource {
                     env: {
                         AUTH_ALLOWED_METHODS: authAllowedMethods,
                         LNBITS_ADMIN_UI: adminUi ? 'true' : 'false',
+                        LNBITS_ALLOW_CUSTOM_WALLET_LIGHTNING_ADDRESSES:
+                            allowCustomLightningAddresses ? 'true' : 'false',
                         LNBITS_ALLOW_NEW_ACCOUNTS: allowNewAccounts
                             ? 'true'
                             : 'false',
@@ -116,6 +122,8 @@ export class LNBits extends pulumi.ComponentResource {
             env: {
                 AUTH_ALLOWED_METHODS: authAllowedMethods,
                 LNBITS_ADMIN_UI: adminUi ? 'true' : 'false',
+                LNBITS_ALLOW_CUSTOM_WALLET_LIGHTNING_ADDRESSES:
+                    allowCustomLightningAddresses ? 'true' : 'false',
                 LNBITS_ALLOW_NEW_ACCOUNTS: allowNewAccounts ? 'true' : 'false',
                 LNBITS_BACKEND_WALLET_CLASS: walletClass,
                 LNBITS_BASEURL: pulumi.interpolate`${endpointUrl}/`,

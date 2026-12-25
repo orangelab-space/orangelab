@@ -19,6 +19,10 @@ async def sync_settings() -> None:
         "lnbits_allow_new_accounts",
         os.environ["LNBITS_ALLOW_NEW_ACCOUNTS"].lower() == "true",
     )
+    await set_settings_field(
+        "lnbits_allow_custom_wallet_lightning_addresses",
+        os.environ["LNBITS_ALLOW_CUSTOM_WALLET_LIGHTNING_ADDRESSES"].lower() == "true",
+    )
     await set_settings_field("lnbits_baseurl", os.environ["LNBITS_BASEURL"])
     await set_settings_field(
         "lnbits_backend_wallet_class",
