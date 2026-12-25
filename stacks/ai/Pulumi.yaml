@@ -252,6 +252,17 @@ config:
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
     #
+    # LNbits wallet API for the agent's wallet; enable it and set the URL and
+    # wallet keys. The admin key can send payments; reads and receives use the
+    # invoice key.
+    hermes:lnbits/enabled: false
+    # LNbits API base URL; override if LNbits runs at another in-cluster address.
+    hermes:lnbits/url: http://lnbits.lnbits:5000
+    #
+    # LNbits wallet secrets; required when lnbits/enabled is true.
+    # hermes:lnbits/invoiceKey: <invoice key>
+    # hermes:lnbits/adminKey: <admin key>
+    #
     # Additional profiles to create at pod start, as a YAML list. These profiles
     # also receive the enabled addons' SOUL fragments; profiles created in the
     # dashboard keep the stock persona and are not touched. To also expose a

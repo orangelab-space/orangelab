@@ -148,6 +148,19 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   write the uid-10000 profile volume, so the init container runs as root
   (`runAsUser` on `InitContainerSpec`) and chowns the copy.
 
+## LNbits wallet
+
+- `lnbits/enabled` adds `addons/lnbits`, requiring `lnbits/invoiceKey` and
+  `lnbits/adminKey`; `lnbits/url` defaults to `http://lnbits.lnbits:5000`. The
+  URL reaches the pod as `LNBITS_URL`; the keys are seeded as `lnbits.env` into
+  the launch profile's `.env` for tool shells. The addon seeds the
+  `lnbits-wallet` skill into the launch profile and every profile in
+  `hermes:profiles`; the launch profile's `SOUL.md` references the skill.
+- Named profiles receive the skill but not the keys, so copy `lnbits.env` into a
+  profile's `.env` if it needs API access. The skill tells the agent to use the
+  invoice key for balance/receive and the admin key only to pay, checking
+  payment status before retrying an ambiguous payment.
+
 ## Webhook routes
 
 - With `forgejo/enabled`, `forgejo` is seeded like `config.yaml`: written when

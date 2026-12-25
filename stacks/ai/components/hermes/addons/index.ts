@@ -6,6 +6,7 @@ import { ClusterAccess } from './cluster/cluster';
 import { ComfyUi } from './comfyui/comfyui';
 import { Forgejo } from './forgejo/forgejo';
 import { Github } from './github/github';
+import { Lnbits } from './lnbits/lnbits';
 import { Marmot } from './marmot/marmot';
 
 export interface AddonArgs {
@@ -25,6 +26,9 @@ export function buildAddons(ctx: AddonContext, args: AddonArgs): HermesAddon[] {
             : []),
         ...(config.requireBoolean(ctx.appName, 'forgejo/enabled')
             ? [new Forgejo(ctx)]
+            : []),
+        ...(config.requireBoolean(ctx.appName, 'lnbits/enabled')
+            ? [new Lnbits(ctx)]
             : []),
         ...(config.requireBoolean(ctx.appName, 'marmot/enabled')
             ? [new Marmot(ctx)]

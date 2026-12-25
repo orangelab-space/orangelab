@@ -19,6 +19,7 @@ default profile monitors your cluster and chats over White Noise, and uses
 
 - **`kubectl`**: read-only cluster access, Secrets excluded.
 - **`gh`**: GitHub, after you set a token.
+- **LNbits**: wallet API for paying invoices and receiving sats, after you set the wallet keys.
 
 ## Installation
 
@@ -177,6 +178,23 @@ Mint it under **Settings → Applications → Generate new token** with the
 # Web origin of the forge; the seeded route names it and exports $FORGEJO_URL
 pulumi config set hermes:forgejo/url https://git.example.com
 ```
+
+### LNbits
+
+```sh
+# Keys from the LNbits wallet page; the admin key can also pay invoices
+pulumi config set --secret hermes:lnbits/invoiceKey <invoice-key>
+pulumi config set --secret hermes:lnbits/adminKey <admin-key>
+pulumi config set hermes:lnbits/enabled true
+pulumi up
+```
+
+The addon is off by default. When enabled, the agent's tool shells get
+`$LNBITS_URL`, `$LNBITS_INVOICE_KEY` and `$LNBITS_ADMIN_KEY`, and an
+`lnbits-wallet` skill is installed for paying and receiving. The invoice key
+reads the balance and creates invoices; the admin key also pays bolt11 invoices.
+The default URL points at the in-cluster LNbits service; override it with
+`pulumi config set hermes:lnbits/url <url>` if LNbits runs elsewhere.
 
 ### OpenAI-compatible API
 
