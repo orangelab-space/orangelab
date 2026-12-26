@@ -1,81 +1,57 @@
 #!/usr/bin/env bash
-# Lists enabled apps and their volume types (static fromVolume vs dynamic)
-# Usage: ./scripts/list-volumes.sh
+# Lists every volume of the enabled apps as static (fromVolume) or dynamic.
+# Usage: ./scripts/list-volumes.sh [stack-dir...]
+#   ./scripts/list-volumes.sh              current directory
+#   ./scripts/list-volumes.sh . stacks/*/  all stacks, from the repository root
 
 set -euo pipefail
 
-# Apps to exclude (system components and hostpath-based apps)
-EXCLUDE_APPS=(
-  "amd-gpu-operator"
-  "cert-manager"
-  "cloudnative-pg"
-  "longhorn"
-  "mariadb-operator"
-  "minio"
-  "nfd"
-  "nvidia-gpu-operator"
-  "rustfs"
-  "tailscale"
-  "traefik"
-)
-
-# Get all config as JSON
-config=$(pulumi config -j) || {
-  echo "Error: Failed to read Pulumi config. Run this script from a stack directory (e.g. stacks/apps)."
-  exit 1
+# Every Longhorn volume has a storageSize, set in the stack or in Pulumi.yaml.
+# Prints "static <volume> <longhorn-volume>" or "dynamic <volume>" lines.
+list_volumes() {
+  jq -r '
+    map_values(.value // "") as $c
+    | $c | keys[]
+    | select(endswith(":enabled") and $c[.] == "true")
+    | rtrimstr(":enabled") as $app
+    # Media apps can point at a shared volume defined by a profile
+    | ($c["\($app):media"] // "") as $profile
+    | (
+        ($c | keys[]
+          | select(startswith("\($app):") and endswith("storageSize"))
+          | ltrimstr("\($app):") | rtrimstr("storageSize")
+          | select($c["\($app):\(.)enabled"] != "false")
+          | select(($c["\($app):\(.)hostPath"] // "") == "")
+          | {name: ($app + "/" + . | rtrimstr("/")),
+             from: ($c["\($app):\(.)fromVolume"] // ""), prefix: .}
+          # debug only mounts a volume when fromVolume is set
+          | select($app != "debug" or .from != "")
+          | select(.prefix != "media/" or .from != "" or $profile == "")),
+        (select($profile != ""
+            and ($c["\($app):media/fromVolume"] // "") == ""
+            and ($c["\($app):media/hostPath"] // "") == "")
+          | {name: "\($app)/media", from: ($c["\($profile):fromVolume"] // "")}
+          | select(.from != ""))
+      )
+    | if .from == "" then "dynamic \(.name)" else "static \(.name) \(.from)" end
+  ' | sort -u
 }
 
-# Get enabled apps (excluding system components and hostpath apps)
-enabled_apps=$(echo "$config" | jq -r '
-  to_entries |
-  map(select(.key | endswith(":enabled")) | select(.value.value == "true")) |
-  map(.key | rtrimstr(":enabled")) |
-  .[]
-' | while read -r app; do
-  skip=false
-  for exclude in "${EXCLUDE_APPS[@]}"; do
-    if [[ "$app" == "$exclude" ]]; then
-      skip=true
-      break
-    fi
-  done
-  if [[ "$skip" == false ]]; then
-    echo "$app"
-  fi
-done | sort)
+[ $# -gt 0 ] || set -- .
 
-echo "Static volumes (fromVolume):"
-for app in $enabled_apps; do
-  # Check if app or any sub-component has fromVolume
-  has_fromvolume=$(echo "$config" | jq --arg app "$app" '
-    to_entries |
-    map(select(.key | startswith($app + ":") and contains("fromVolume"))) |
-    length > 0
-  ')
-  
-  if [[ "$has_fromvolume" == "true" ]]; then
-    # List all fromVolume entries for this app
-    echo "$config" | jq -r --arg app "$app" '
-      to_entries |
-      map(select(.key | startswith($app + ":") and contains("fromVolume"))) |
-      map(.key | capture("^(?<fullkey>[^:]+:(?<subpath>.*)?fromVolume)$")) |
-      map(if .subpath == "" then $app else "\($app)/\(.subpath | rtrimstr("/"))" end) |
-      .[]
-    '
+status=0
+for dir in "$@"; do
+  [ $# -eq 1 ] || echo "=== $dir"
+  if ! config=$(pulumi config --json --cwd "$dir"); then
+    echo "Error: cannot read Pulumi config in $dir. Is a stack selected there?" >&2
+    status=1
+    continue
   fi
-done | sort -u
-
-echo ""
-echo "Dynamic volumes:"
-for app in $enabled_apps; do
-  # Check if app has NO fromVolume
-  has_fromvolume=$(echo "$config" | jq --arg app "$app" '
-    to_entries |
-    map(select(.key | startswith($app + ":") and contains("fromVolume"))) |
-    length > 0
-  ')
-  
-  if [[ "$has_fromvolume" == "false" ]]; then
-    echo "$app"
-  fi
-done | sort -u
+  volumes=$(list_volumes <<< "$config")
+  echo "Static volumes (fromVolume):"
+  awk '$1 == "static" { print "  " $2 " <- " $3 }' <<< "$volumes"
+  echo "Dynamic volumes (data is deleted with the app):"
+  awk '$1 == "dynamic" { print "  " $2 }' <<< "$volumes"
+  echo
+done
+exit $status
