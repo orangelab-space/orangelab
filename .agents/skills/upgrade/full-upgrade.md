@@ -11,27 +11,23 @@ Follow these steps only when Step 1 found breaking changes affecting enabled app
 - **Longhorn** - Storage backend that manages all volumes; it doesn't use volumes itself
 - **cert-manager** - Stores certificates in CRDs that would be lost if disabled
 
-**Run this read-only command** to get a categorized list of all enabled apps by volume type.
-
-The script reads the config of the stack it runs from, so run it from the core stack AND from each module stack (from Step 1) that has affected apps:
+**Run this read-only command** from the repository root (or reuse the Step 0 output if nothing changed since):
 
 ```bash
-# From repository root (core stack)
-./scripts/list-volumes.sh
-
-# From each affected module stack (script is at repository root)
-cd stacks/<module> && ../../scripts/list-volumes.sh && cd ../..
+./scripts/list-volumes.sh . stacks/*/
 ```
 
-The script outputs two sections:
+It lists every volume of the enabled apps, per stack, as `<app>` or `<app>/<component>`:
 
-- **Static volumes (fromVolume)**: Apps with static volumes, safe to disable/re-enable
-- **Dynamic volumes**: Apps without `fromVolume`, data loss risk if disabled
+- **Static volumes (fromVolume)**: safe to disable/re-enable
+- **Dynamic volumes**: data loss risk if disabled or replaced
+
+An app is safe only when none of its volumes is dynamic.
 
 **Cross-reference** the script output with apps affected by breaking changes from Step 1:
 
-- Apps listed under "Static volumes" are safe to disable
-- Apps listed under "Dynamic volumes" need attention before disabling
+- Apps with only static volumes are safe to disable
+- Apps with any dynamic volume need attention before disabling
 
 **Report to user**:
 
@@ -60,10 +56,19 @@ Not affected (disabled or no breaking changes):
        pulumi --cwd stacks/<module> config set <app>:storageOnly true
        pulumi --cwd stacks/<module> up
 
+       # For a database volume, also stop the database before cloning
+       pulumi --cwd stacks/<module> config set <app>:db/enabled false
+       pulumi --cwd stacks/<module> up
+
        # Then clone volume in Longhorn UI with descriptive name (e.g., app name)
+       # and wait for the clone to finish
        # Finally, attach the static volume:
        pulumi --cwd stacks/<module> config set <app>:fromVolume <volume-name>
+       # or, for a component volume such as db:
+       pulumi --cwd stacks/<module> config set <app>:<component>/fromVolume <volume-name>
+       pulumi --cwd stacks/<module> config delete <app>:db/enabled
        pulumi --cwd stacks/<module> config delete <app>:storageOnly
+       pulumi --cwd stacks/<module> up
     ```
 
 3. **Ask user**: "Have you set up static volumes for these apps, or do you accept the data loss risk?"
@@ -120,19 +125,21 @@ pulumi --cwd stacks/<module> config
 
 **Tell user**: "It's recommended to update K3s on your cluster nodes to apply configuration changes."
 
-**Run these commands** to display the update scripts:
+**Check that every node is defined** in `orangelab:nodes` under its registered name. The scripts fail for a missing node, and a different name registers a new node:
 
 ```bash
-cat ./scripts/k3s-server.sh
-echo "---"
-cat ./scripts/k3s-agent.sh
+kubectl get nodes
+pulumi config --json | jq '."orangelab:nodes"'
 ```
+
+Do not run the scripts yourself: their output contains the K3s cluster token.
 
 **Explain to user**:
 
-- The scripts generate k3s install commands with correct configuration
+- The scripts print k3s install commands for one node, with its labels and taints
+- The output contains the cluster token, so it must not be pasted into the chat
 - Server script updates the K3s control plane node
-- Agent script updates K3s worker nodes
+- Agent scripts update K3s worker nodes: `k3s-agent.sh`, `k3s-agent-alpine.sh` or `k3s-agent-zima.sh`, depending on the OS
 
 **Show user instructions**:
 
@@ -144,16 +151,16 @@ cat ./scripts/k3s-agent.sh
    rewrites the node's systemd unit and restarts k3s.
 
    K3s agent update (run on each agent node):
-     1. SSH to agent: ssh root@<agent-node>
-     2. Copy the agent script content shown above
-     3. Execute it
+     1. On the management node, generate the commands: ./scripts/k3s-agent.sh <agent-node>
+     2. SSH to agent: ssh root@<agent-node>
+     3. Execute the generated commands
      4. Verify: systemctl status k3s-agent.service
      5. Apply role labels from the management node: ./scripts/k3s-label-node.sh <agent-node>
 
    K3s server update (run on your server node):
-     1. SSH to server: ssh root@<server-node>
-     2. Copy the server script content shown above
-     3. Execute it
+     1. On the management node, generate the commands: ./scripts/k3s-server.sh <server-node>
+     2. SSH to server: ssh root@<server-node>
+     3. Execute the generated commands
      4. Verify: systemctl status k3s.service
      5. Apply role labels from the management node: ./scripts/k3s-label-node.sh <server-node>
 ```

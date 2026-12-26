@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-This guide explains the process for upgrading your Orange Lab installation.
+This guide explains the process for upgrading your OrangeLab installation.
 
 ## AI-assisted upgrades
 
@@ -18,13 +18,15 @@ upgrade orangelab to the latest release
 ## Prerequisites
 
 The general procedure is:
-- make sure all apps can be shut down with no data loss (static volumes used, secrets saved)
+- before every upgrade, make sure all apps use static volumes (`fromVolume`) and secrets are saved, so they can be shut down with no data loss
 - get latest code
 - rebuild @orangelab/pulumi library
 - pulumi up
 - disable/re-enable any app with breaking changes
 
 ### Preparing Volumes for Recovery
+
+Do this before pulling the new version, for every enabled app - not only those with breaking changes. A changed default (such as a storage class) can replace a dynamic volume and delete its data. `./scripts/list-volumes.sh . stacks/*/`, run from the repository root, lists every volume that is still dynamic.
 
 Breaking changes might require removing an application including it's storage. The easiest method is to create a new volume to use in Longhorn UI, either by restoring volume from a recent backup or by cloning an existing dynamic volume.
 

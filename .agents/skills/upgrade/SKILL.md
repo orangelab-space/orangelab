@@ -51,7 +51,7 @@ When showing commands for the user to run, format them clearly:
 OrangeLab deploys as multiple independent Pulumi stacks (see `docs/stacks.md`):
 
 - **Core stack**: repository root - installs CRDs, storage classes, and ingress controllers that all module stacks depend on. Must be upgraded/deployed FIRST.
-- **Module stacks**: `stacks/<module>/` - independent stacks (`apps`, `ai`, `bitcoin`, `dev`, `iot`, `media`). Each has its own config; an app's `<app>:enabled` setting lives in the stack where the app is deployed.
+- **Module stacks**: `stacks/<module>/` - independent stacks (`apps`, `ai`, `bitcoin`, `dev`, `hardware`, `iot`, `media`, `nostr`). Each has its own config; an app's `<app>:enabled` setting lives in the stack where the app is deployed.
 
 All upgrade commands (`pulumi preview`, `pulumi up`, `pulumi config`) must run in the correct stack directory - use `--cwd <dir>` or instruct the user to `cd`. Always order operations core-first.
 
@@ -61,7 +61,7 @@ This skill guides users through upgrading their OrangeLab installation safely.
 
 **Quick Upgrade** (no breaking changes):
 
-- Step 0: Check for uncommitted changes and pending infrastructure updates (all stacks)
+- Step 0: Check for uncommitted changes, pending infrastructure updates and dynamic volumes (all stacks)
 - Step 1: Analyze incoming changes, if no breaking changes → `git pull --rebase && pulumi up` (core first, then module stacks)
 
 **Full Upgrade** (breaking changes detected):
@@ -126,7 +126,18 @@ pulumi preview --diff --cwd stacks/<module>
 - Wait for user to confirm changes are applied
 - Run the previews again to verify clean state
 
-**When git is clean and all stack previews are clean**, proceed to Step 1.
+**Check that every enabled app uses static volumes** before any upgrade, quick or full. A changed default (such as a storage class) can replace a dynamic volume and delete its data, even without a breaking change for that app:
+
+```bash
+# Core stack and every module stack
+./scripts/list-volumes.sh . stacks/*/
+```
+
+- Stacks that were never initialized report an error and can be ignored.
+- **Before 0.9.0** the script takes no arguments and lists an app as static when any of its volumes is. Run it from each stack directory and check each component (e.g. `db`) yourself.
+- For each dynamic volume, show the conversion commands from Step 2 in `full-upgrade.md`. The user must finish them on the current version, before pulling new code, or explicitly accept the data loss risk.
+
+**When git is clean, all stack previews are clean and volumes are static**, proceed to Step 1.
 
 ---
 
@@ -168,6 +179,8 @@ A breaking change is ONLY something that requires the user to modify their `pulu
 - Config key renames (e.g., `app:oldKey` → `app:newKey`)
 - Removed config options that the user may have set
 - New required config options
+- Changed defaults that replace resources or alter behaviour (storage class, image user, backup retention) when the user relies on the default
+- Apps moved to another stack: their config must be moved too
 
 **NOT breaking changes** (ignore these):
 
