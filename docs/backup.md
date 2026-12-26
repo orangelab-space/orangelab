@@ -6,7 +6,7 @@ Longhorn jobs:
 
 - **Snapshots**: Taken hourly for all volumes (configurable with `longhorn:snapshotCron`)
 - **Incremental Backups**: Run daily at 00:15 (configurable with `longhorn:backupCron`)
-- **Retention**: `longhorn:snapshotRetain` and `longhorn:backupRetain` (default 7)
+- **Retention**: `longhorn:snapshotRetain` and `longhorn:backupRetain` (default 10 snapshots, 3 backups)
 - If a volume has no changes since the last backup, no data is transferred
 
 Backup block size is 2 MiB by default and 16 MiB for large volumes on the
