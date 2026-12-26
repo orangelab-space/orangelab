@@ -107,6 +107,15 @@ pvesm add lvmthin data --vgname data --thinpool data --content images,rootdir
 Replace `<data-disk>` with the by-id path from `lsblk`. This wipes the disk.
 Keep `local` for `iso,vztmpl,backup`; give the VM storage `images,rootdir`.
 
+If VMs are created with [`orangelab-proxmox`](https://github.com/orangelab-space/orangelab-proxmox):
+
+- Enable `import` content on `local` so the provider can download the cloud
+  image: `pvesm set local --content rootdir,vztmpl,snippets,iso,images,backup,import`.
+- In a cluster, add the new node to the existing VM storage so one storage ID
+  works on every node: `pvesm set data --nodes <existing-node>,<new-node>`.
+- Create an API token with `pveum user token add root@pam pulumi --privsep 0`
+  and store it as a Pulumi secret (`proxmox:apiToken`).
+
 ## 4. Check the network bridge
 
 The installer puts the management address on `vmbr0`, bridged to the physical

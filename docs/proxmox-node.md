@@ -91,6 +91,18 @@ dedicated nodes are covered in
 
 ## 3. Create the VM
 
+### Pulumi (recommended)
+
+Use the separate [`orangelab-proxmox`](https://github.com/orangelab-space/orangelab-proxmox)
+repo. It downloads the Fedora Cloud Base image once and creates each VM from
+`proxmox:vms` config: root disk imported from the image, cloud-init SSH key and
+DHCP/static IP, QEMU agent enabled, and an optional `dataDiskGb` second disk for
+Longhorn storage nodes. The repo README covers host preparation (API token,
+storage and `import` content) and the stack config. After `pulumi up`, continue
+at step 4.
+
+The manual paths below create the same VM without Pulumi.
+
 ### Manual (Proxmox UI)
 
 1. Copy the qcow2 to the Proxmox host with `scp` or `wget`. The UI has no action
@@ -181,9 +193,11 @@ swapoff -a
 systemctl mask dev-zram0.swap
 ```
 
-Longhorn storage nodes also load the kernel modules Longhorn checks for:
+Longhorn storage nodes also need `nfs-utils` and `cryptsetup` for Longhorn's
+node readiness check, and load the kernel modules Longhorn checks for:
 
 ```sh
+dnf install -y nfs-utils cryptsetup
 cat >/etc/modules-load.d/longhorn.conf <<'EOF'
 dm_crypt
 iscsi_tcp
