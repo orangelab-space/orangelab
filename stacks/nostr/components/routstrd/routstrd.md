@@ -1,13 +1,14 @@
 # Routstrd
 
-|               |                                                                   |
-| ------------- | ----------------------------------------------------------------- |
-| Homepage      | https://routstr.com/                                              |
-| Source code   | https://github.com/Routstr/routstrd                               |
-| Releases      | https://github.com/Routstr/routstrd/releases                      |
-| Documentation | https://github.com/Routstr/routstrd/blob/main/SKILL.md            |
-| Configuration | https://github.com/Routstr/routstrd/blob/main/src/utils/config.ts |
-| Endpoints     | `https://routstrd.<domain>/`                                      |
+|                   |                                                                   |
+| ----------------- | ----------------------------------------------------------------- |
+| Homepage          | https://routstr.com/                                              |
+| Source code       | https://github.com/Routstr/routstrd                               |
+| Releases          | https://github.com/Routstr/routstrd/releases                      |
+| Documentation     | https://github.com/Routstr/routstrd/blob/main/SKILL.md            |
+| Configuration     | https://github.com/Routstr/routstrd/blob/main/src/utils/config.ts |
+| Operational notes | [spec/routstrd.md](../../spec/routstrd.md)                        |
+| Endpoints         | `https://routstrd.<domain>/`                                      |
 
 OpenAI-compatible AI routing daemon for the [Routstr](https://routstr.com/) network. Discovers inference providers over Nostr, verifies Enclava TEE attestations, and pays per request from an in-process Cashu wallet.
 
@@ -41,6 +42,24 @@ keys in plaintext — run it only in your own terminal. See
 test runbook.
 
 ### 1. Fund the Cashu wallet
+
+Recommended: let an NWC wallet (for example Alby Hub) refill the Cashu wallet
+automatically when its balance drops below a threshold. Create a Connect App/NWC
+connection with `pay_invoice`, `get_balance` and `get_info`, then from
+`stacks/nostr`:
+
+```sh
+./scripts/exec-routstr.sh nwc connect '<nostr+walletconnect://...>'
+# Threshold/amount in sats, cooldown in seconds
+./scripts/exec-routstr.sh nwc auto-refill on --threshold 1000 --amount 2000 --cooldown 300
+./scripts/exec-routstr.sh nwc status
+```
+
+The funding wallet needs at least `amount` plus a 500-sat fee buffer. NWC
+settings live in `/data/config.json` on the `routstrd` volume, not Pulumi config;
+re-run the commands if the volume is replaced.
+
+Manual funding remains available:
 
 ```sh
 # Receive a Cashu token

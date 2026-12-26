@@ -14,6 +14,26 @@ Agent-facing detail for [`components/routstrd/routstrd.md`](../components/routst
   output redirected to a file — not through `sed`/`head`, which block-buffers
   and hides the invoice — and clean up the polling CLI after payment.
 
+## NWC auto-refill
+
+- `nwc connect <pairing>` saves `nwc.connectionString` in `/data/config.json`
+  and reconnects the wallet adapter. `nwc auto-refill on` persists
+  `nwc.autoRefill` (`enabled`, `threshold`, `amount`, `cooldownMs`) there too.
+  Neither is Pulumi config: values survive pod restarts but not a replaced
+  volume.
+- The loop runs in the daemon every 5 s. Before creating a mint quote it reads
+  the NWC balance and requires `amount + 500` sats (fee buffer); otherwise it
+  skips the refill and backs off for 10 minutes without creating an invoice. It
+  uses the default mint, so one must be configured.
+- NWC uses `get_balance`, `get_info` and `pay_invoice`. Reads time out after
+  15 s and payments after 45 s; a timeout rebuilds the relay connection. A
+  timed-out payment is not retried until its mint quote settles, preventing a
+  double payment.
+- Logs lines starting `[auto-refill]` in the daemon container. `nwc status`
+  shows connection and auto-refill settings; `balance` shows the resulting
+  Cashu balance. Auto-refill pays from the NWC wallet directly and is not
+  recorded in another wallet's ledger (such as LNbits/Hermes).
+
 ## Funding and failover testing
 
 - `wallet status` shows Cashu mint balances; `balance` includes provider API-key
