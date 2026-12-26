@@ -306,7 +306,7 @@ config:
     hermes:marmot/profileName: OrangeLab Assistant
     # Deprecated and ignored by marmot-agent; the account keeps the picture
     # already published on Nostr.
-    hermes:marmot/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
+    hermes:marmot/profilePicture: https://raw.githubusercontent.com/orangelab-space/orangelab/main/docs/orangelab-square.jpg
     #
     # Buzz workspace connector: the gateway joins a relay as its own account.
     hermes:buzz/enabled: false
@@ -322,7 +322,7 @@ config:
     # Profile published for the agent's relay account on start; picture is a URL.
     # The picture defaults to the same image as the Marmot profile.
     hermes:buzz/profileName: Hermes
-    hermes:buzz/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
+    hermes:buzz/profilePicture: https://raw.githubusercontent.com/orangelab-space/orangelab/main/docs/orangelab-square.jpg
     hermes:buzz/profileAbout: OrangeLab Hermes Agent
     #
     # Per-channel model overrides, merged into the Buzz platform on every start;

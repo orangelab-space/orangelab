@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Use when opening a pull request in the orange-lab repo, writing or rewriting its description, replying to a review comment, or reporting what a push changed. Trigger on phrases like "open a PR", "update the PR body", "reply on the PR", "comment on #<n>", "push the fix".
+description: Use when opening a pull request in the orangelab repo, writing or rewriting its description, replying to a review comment, or reporting what a push changed. Trigger on phrases like "open a PR", "update the PR body", "reply on the PR", "comment on #<n>", "push the fix".
 ---
 
 # Pull Requests

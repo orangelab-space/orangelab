@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use when the user asks to review code changes in the orange-lab repo — staged/local changes or a GitHub pull request. Trigger on phrases like "review my staged changes", "code review", "review before commit", "review PR #6", "review the open PRs".
+description: Use when the user asks to review code changes in the orangelab repo — staged/local changes or a GitHub pull request. Trigger on phrases like "review my staged changes", "code review", "review before commit", "review PR #6", "review the open PRs".
 ---
 
 Review code changes for quality, security, adherence to OrangeLab conventions, and

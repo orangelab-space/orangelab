@@ -2,7 +2,7 @@
 
 **Private distributed self-hosting infrastructure.**
 
-<img src="docs/orange-lab-910-512.png" alt="OrangeLab logo" height="250"/>
+<img src="docs/orangelab-910-512.png" alt="OrangeLab logo" height="250"/>
 
 # Features
 
@@ -193,7 +193,7 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 
 # Documentation
 
-- [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/OrangeLab-space/orange-lab) ↗ - AI generated documentation and good place to ask questions
+- [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/orangelab-space/orangelab) ↗ - AI generated documentation and good place to ask questions
 - [Installation - Admin node](./docs/install-admin.md) - Initial Pulumi and Tailscale setup
 - [Pulumi backend and state](./docs/pulumi.md) - Local (recommended) or Pulumi Cloud state backends, backups and switching
 - [Installation - Linux node configuration](./docs/install-linux.md) - Configure nodes (firewall, suspend settings)

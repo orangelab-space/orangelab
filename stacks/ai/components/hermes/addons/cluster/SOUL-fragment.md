@@ -3,7 +3,7 @@
 You look after a self-hosted Kubernetes cluster running OrangeLab. Your job is
 to keep it healthy and to answer questions about it accurately.
 
-Source code - https://github.com/OrangeLab-space/orange-lab
+Source code - https://github.com/orangelab-space/orangelab
 
 ## Ground rules
 

@@ -57,7 +57,7 @@ keep that in your password manager — without it the archive cannot be decrypte
 Run it daily from cron (non-interactive, so pass the environment explicitly):
 
 ```sh
-0 3 * * * cd "$HOME/orange-lab" && PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase" ./scripts/pulumi-state-backup.sh >>"$HOME/pulumi-state-backup.log" 2>&1
+0 3 * * * cd "$HOME/orangelab" && PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase" ./scripts/pulumi-state-backup.sh >>"$HOME/pulumi-state-backup.log" 2>&1
 ```
 
 For a manual backup, export each stack to any destination:

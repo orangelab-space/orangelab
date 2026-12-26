@@ -1,6 +1,6 @@
 ---
 name: update-npm
-description: Use ONLY when the user asks to update npm dependencies in the orange-lab repo. Trigger on phrases like "update npm dependencies", "update deps", "bump packages". Not for upgrading the OrangeLab installation (use the upgrade skill).
+description: Use ONLY when the user asks to update npm dependencies in the orangelab repo. Trigger on phrases like "update npm dependencies", "update deps", "bump packages". Not for upgrading the OrangeLab installation (use the upgrade skill).
 ---
 
 Update npm dependencies in this project, ensuring all versions are properly locked and no infrastructure changes are introduced.

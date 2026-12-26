@@ -537,7 +537,7 @@ rc alias set pulumi-backup https://s3.<domain> \
 Schedule it from cron (non-interactive, so pass the environment explicitly):
 
 ```sh
-0 3 * * * cd "$HOME/orange-lab" && PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase" ./scripts/pulumi-state-backup.sh >>"$HOME/pulumi-state-backup.log" 2>&1
+0 3 * * * cd "$HOME/orangelab" && PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase" ./scripts/pulumi-state-backup.sh >>"$HOME/pulumi-state-backup.log" 2>&1
 ```
 
 When the state backend is RustFS, also source its credentials first

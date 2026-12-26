@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use when creating or editing TypeScript code or shell scripts in the orange-lab repo — stacks, components (`stacks/<module>/components/`, `components/`), the `@orangelab/pulumi` library (`packages/pulumi/src/`), or `scripts/`. Covers code style, component patterns, shell script conventions, provider/control-plane behavior, Pulumi config conventions, and secrets handling. Not needed for markdown/documentation-only changes.
+description: Use when creating or editing TypeScript code or shell scripts in the orangelab repo — stacks, components (`stacks/<module>/components/`, `components/`), the `@orangelab/pulumi` library (`packages/pulumi/src/`), or `scripts/`. Covers code style, component patterns, shell script conventions, provider/control-plane behavior, Pulumi config conventions, and secrets handling. Not needed for markdown/documentation-only changes.
 ---
 
 # Code Conventions

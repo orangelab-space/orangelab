@@ -1,11 +1,11 @@
 ---
 name: create-release
-description: Use ONLY when the user asks to create a new release, draft release, or release notes for the orange-lab project. Trigger on phrases like "create release", "draft release notes", or "release 0.6.0".
+description: Use ONLY when the user asks to create a new release, draft release, or release notes for the orangelab project. Trigger on phrases like "create release", "draft release notes", or "release 0.6.0".
 ---
 
 # Create Release
 
-Creates a GitHub draft release with categorized release notes for the orange-lab project.
+Creates a GitHub draft release with categorized release notes for the orangelab project.
 
 ## Workflow
 
@@ -20,7 +20,7 @@ Creates a GitHub draft release with categorized release notes for the orange-lab
 ### 2. Find the latest release tag
 
 ```
-gh release list --repo OrangeLab-space/orange-lab --limit 1 --json tagName
+gh release list --repo orangelab-space/orangelab --limit 1 --json tagName
 ```
 
 ### 3. Collect commits since the last tag
@@ -34,7 +34,7 @@ git log <latest-tag>..HEAD --oneline
 Read the previous release notes to match the established structure and tone:
 
 ```
-gh release view <latest-tag> --repo OrangeLab-space/orange-lab
+gh release view <latest-tag> --repo orangelab-space/orangelab
 ```
 
 ### 5. Categorize and draft release notes
@@ -87,7 +87,7 @@ Show the generated markdown release notes and ask for confirmation, edits, or ca
 Write the final notes to a temp file and pass it via `--notes-file` (avoids shell-escaping issues with multi-line markdown):
 
 ```
-gh release create <version> --draft --repo OrangeLab-space/orange-lab --title "<version>" --notes-file /tmp/opencode/release-notes-<version>.md
+gh release create <version> --draft --repo orangelab-space/orangelab --title "<version>" --notes-file /tmp/opencode/release-notes-<version>.md
 ```
 
 - Publish **only as a draft** so the user can refine in the GitHub UI.
