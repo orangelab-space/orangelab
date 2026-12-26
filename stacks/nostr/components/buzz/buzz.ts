@@ -86,7 +86,7 @@ export class Buzz extends pulumi.ComponentResource {
 
         this.app.addDeployment({
             ports: [
-                { name: 'http', port: 3000 },
+                { name: 'http', port: 3000, exposure: 'public' },
                 { name: 'health', port: 8080, exposure: 'internal' },
                 { name: 'metrics', port: 9102, exposure: 'internal' },
             ],

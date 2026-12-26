@@ -138,7 +138,7 @@ export class Routstrd extends pulumi.ComponentResource {
         this.app.addDeployment({
             image: config.require(this.name, 'auth/image'),
             command: ['sh', '/init/start-auth.sh'],
-            ports: [{ name: 'http', port: 8008 }],
+            ports: [{ name: 'http', port: 8008, exposure: 'public' }],
             volumeMounts: [
                 { mountPath: '/data' },
                 { name: 'init', mountPath: '/init', readOnly: true },
