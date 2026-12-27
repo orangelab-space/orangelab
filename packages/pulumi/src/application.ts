@@ -88,8 +88,8 @@ export class Application {
                 routeRequestHeaders: args?.routeRequestHeaders,
                 pluginSecret:
                     routeOidc && !this.storageOnly
-                        ? config.getSecret(appName, 'auth/pluginSecret') ??
-                          createPassword(this.scope, `${appName}-oidc-secret`)
+                        ? (config.getSecret(appName, 'auth/pluginSecret') ??
+                          createPassword(this.scope, `${appName}-oidc-secret`))
                         : undefined,
                 storageOnly: this.storageOnly,
             },
@@ -242,21 +242,40 @@ export class Application {
      */
     addHostNetworkProxy(spec: {
         targetPort: number;
+        /** Path matcher → port, for an app that serves some paths elsewhere. */
+        pathPorts?: Record<string, number>;
         serviceAccountName?: pulumi.Input<string>;
     }) {
         if (this.storageOnly) return this;
         const httpEndpointInfo = this.network.getHttpEndpointInfo();
+        const upstream = this.metadata.namespace.apply(
+            ns => `http://${this.appName}.${ns}`,
+        );
         this.addDeployment({
             name: 'proxy',
             image: 'caddy:2-alpine',
-            command: ['caddy'],
-            commandArgs: this.metadata.namespace.apply(ns => [
-                'reverse-proxy',
-                '--from',
-                ':8080',
-                '--to',
-                `http://${this.appName}.${ns}:${String(spec.targetPort)}`,
-            ]),
+            ...(spec.pathPorts
+                ? {
+                      command: ['sh', '-c'],
+                      commandArgs: [
+                          'printf "%s" "$CADDYFILE" | caddy run --adapter caddyfile --config -',
+                      ],
+                      env: {
+                          CADDYFILE: upstream.apply(url =>
+                              createProxyCaddyfile(url, spec.targetPort, spec.pathPorts),
+                          ),
+                      },
+                  }
+                : {
+                      command: ['caddy'],
+                      commandArgs: upstream.apply(url => [
+                          'reverse-proxy',
+                          '--from',
+                          ':8080',
+                          '--to',
+                          `${url}:${String(spec.targetPort)}`,
+                      ]),
+                  }),
             hostname: httpEndpointInfo.host,
             ports: [{ name: 'http', port: 8080 }],
             resources: {
@@ -329,4 +348,20 @@ export class Application {
         }
         return this;
     }
+}
+
+function createProxyCaddyfile(
+    url: string,
+    targetPort: number,
+    pathPorts: Record<string, number> = {},
+): string {
+    return [
+        ':8080 {',
+        ...Object.entries(pathPorts).map(
+            ([path, port]) => `    reverse_proxy ${path} ${url}:${String(port)}`,
+        ),
+        `    reverse_proxy ${url}:${String(targetPort)}`,
+        '}',
+        '',
+    ].join('\n');
 }
