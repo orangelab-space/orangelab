@@ -1,7 +1,7 @@
 {
     "name": "orangelab",
     "description": "Private distributed self-hosting infrastructure",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "private": true,
     "main": "index.ts",
     "license": "MIT",
