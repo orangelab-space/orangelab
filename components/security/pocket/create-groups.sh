@@ -80,6 +80,8 @@ app_admins() {
             --friendly-name "Admins - IoT/Home Assistant" \
         --group frigate-admin \
             --friendly-name "Admins - IoT/Frigate" \
+        --group openthread-admin \
+            --friendly-name "Admins - IoT/OpenThread" \
         --group jellyfin-admin \
             --friendly-name "Admins - Media/Jellyfin" \
         --group traefik-admin \

@@ -39,12 +39,15 @@ config:
     home-assistant:frigateVersion: v5.16.0
 
     openthread:enabled: false
+    openthread:hostname: openthread
     openthread:storageSize: 1Gi
     openthread:image: openthread/border-router:latest
     # Set node-specific values (infra iface, RCP device path with /dev/serial/by-id
     # preferred, node pinning) in your stack config, e.g.:
     # openthread:OT_INFRA_IF: wlan0
     # openthread:device: /dev/ttyACM0
+    # Pocket ID groups allowed to open the web UI (served only with openthread:auth)
+    openthread:auth/allowedGroups: admin,openthread-admin
 
     matter:enabled: false
     matter:hostname: matter

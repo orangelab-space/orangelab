@@ -7,6 +7,7 @@
 | Releases     | https://github.com/openthread/ot-br-posix/releases |
 | Docker Image | https://hub.docker.com/r/openthread/border-router  |
 | REST API     | `http://openthread.openthread:8081`                |
+| Web UI       | `https://openthread.<domain>/` (with Pocket ID)    |
 
 OpenThread Border Router (OTBR) owns the Thread radio and provides the REST API
 used by Home Assistant. The adapter must run Thread RCP firmware and cannot be
@@ -38,6 +39,18 @@ Point `openthread:device` at the adapter's `/dev/serial/by-id/...` symlink (e.g.
 the same device; `/dev/ttyACM*` is reassigned by USB enumeration order and can
 change across reboots or when other adapters are added. The link runs at a fixed
 460800 baud.
+
+## Web UI (Pocket ID)
+
+The web UI has no login of its own and can form a new Thread network, so it is only
+exposed when Pocket ID protects the route:
+
+```sh
+cd stacks/iot
+./components/openthread/pocket-openthread.sh
+# Apply the printed commands, then deploy
+pulumi up
+```
 
 ## Home Assistant integration
 
