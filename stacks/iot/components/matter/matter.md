@@ -28,6 +28,18 @@ pulumi up
 
 Runs on the host network for Matter commissioning (mDNS discovery, IPv6).
 
+## Dashboard sign-in (Pocket ID)
+
+The dashboard has no login of its own and can commission devices. Protect its route with
+Pocket ID:
+
+```sh
+cd stacks/iot
+./components/matter/pocket-matter.sh
+# Apply the printed commands, then deploy
+pulumi up
+```
+
 ## Wiring to Home Assistant
 
 Configure Home Assistant's Matter integration with the WebSocket URL:

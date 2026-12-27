@@ -11,7 +11,9 @@ export class MatterServer extends pulumi.ComponentResource {
         const bluetoothAdapter = config.getNumber(name, 'bluetoothAdapter') ?? 0;
         const bluetoothEnabled = bluetoothAdapter >= 0;
         const primaryInterface = config.get(name, 'primaryInterface');
-        this.app = new Application(this, name).addStorage();
+        this.app = new Application(this, name, {
+            oidc: { protectRoutes: true },
+        }).addStorage();
 
         // Host's D-Bus socket for Bluetooth (BlueZ) access, used to commission
         // Matter devices over BLE without a phone.
@@ -38,7 +40,7 @@ export class MatterServer extends pulumi.ComponentResource {
                       }
                     : {}),
             },
-            ports: [{ name: 'http', port: 5580 }],
+            ports: [{ name: 'http', port: 5580, exposure: 'internal' }],
             volumeMounts: [
                 { mountPath: '/data' },
                 ...(bluetoothEnabled
@@ -51,11 +53,17 @@ export class MatterServer extends pulumi.ComponentResource {
             },
         });
 
+        // Node firewalls reject host network ports from other nodes, so Traefik
+        // reaches the dashboard through a proxy pod.
+        this.app.addHostNetworkProxy({ targetPort: 5580 });
+
         const clusterUrl = this.app.network.clusterEndpoints[name];
         if (clusterUrl) {
             this.app.network.addClusterEndpoint(
                 `${name}-websocket`,
-                pulumi.output(clusterUrl).apply(url => `${url.replace(/^http/, 'ws')}/ws`),
+                pulumi
+                    .output(clusterUrl)
+                    .apply(url => `${url.replace(/^http/, 'ws')}/ws`),
             );
         }
     }

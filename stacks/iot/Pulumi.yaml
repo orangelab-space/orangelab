@@ -58,6 +58,8 @@ config:
     matter:bluetoothAdapter: 0
     # (Optional) Primary network interface for Matter mDNS
     # matter:primaryInterface: enp3s0
+    # Pocket ID groups allowed to open the dashboard
+    matter:auth/allowedGroups: admin
 
     mosquitto:enabled: false
     mosquitto:hostname: mosquitto
