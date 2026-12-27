@@ -8,6 +8,7 @@ import {
     ModelNodeSpec,
     modelResourceProfile,
 } from './model-config';
+import { parseS3Model, s3ModelUrl } from './s3-loader';
 
 interface ModelVolumeArgs {
     app: Application;
@@ -37,6 +38,7 @@ interface ModelResourceArgs {
     namespace: pulumi.Input<string>;
     nodes: Map<string, ModelNodeSpec>;
     parent: pulumi.Resource;
+    s3Loaders: Map<string, kubernetes.batch.v1.Job>;
 }
 
 const loaderScript = `set -e
@@ -215,11 +217,14 @@ function modelDependencies(
     if (definition.engine !== 'OLlama') {
         // shortcut: non-Ollama pvc:// URLs get no claim dependency; add one if used.
         assert(definition.url, `Missing model URL for '${definition.name}'.`);
-        return { dependsOn, url: definition.url };
+        const s3Model = parseS3Model(definition);
+        if (!s3Model) return { dependsOn, url: definition.url };
+        const s3Loader = args.s3Loaders.get(definition.name);
+        if (s3Loader) dependsOn.push(s3Loader);
+        return { dependsOn, url: s3ModelUrl(getClaim(args, definition), s3Model) };
     }
 
-    const claimName = args.claims.get(definition.node);
-    assert(claimName, `Missing model claim for node '${definition.node}'.`);
+    const claimName = getClaim(args, definition);
     const loader = args.loaders.get(definition.node);
     if (loader) dependsOn.push(loader);
     return {
@@ -228,6 +233,15 @@ function modelDependencies(
             definition.source ?? ''
         }&pull=false`,
     };
+}
+
+function getClaim(
+    args: ModelResourceArgs,
+    definition: ModelDefinition,
+): pulumi.Output<string> {
+    const claimName = args.claims.get(definition.node);
+    assert(claimName, `Missing model claim for node '${definition.node}'.`);
+    return claimName;
 }
 
 function modelSpec(

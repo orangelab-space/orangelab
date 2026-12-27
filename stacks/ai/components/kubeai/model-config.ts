@@ -230,6 +230,13 @@ function validateModelSource(
     if (engine !== 'OLlama' && !fields.url) {
         fail(`${path}.url`, `is required for ${engine}.`);
     }
+    if (
+        engine === 'LlamaCpp' &&
+        fields.url?.startsWith('s3://') &&
+        !/^s3:\/\/[^/]+(\/[^/]+)+\/[^/]+\.gguf$/.test(fields.url)
+    ) {
+        fail(`${path}.url`, 'must be s3://<bucket>/<directory>/<file>.gguf.');
+    }
 }
 
 export function nodeResourceProfile(node: ModelNodeSpec): string {

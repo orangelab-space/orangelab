@@ -146,6 +146,13 @@ config:
     kubeai:modelLoaderDeadlineSeconds: 7200
     # kubeai:huggingfaceToken: TOKEN
     #
+    # S3 store for llama.cpp models with an s3:// url. Credentials of a bucket-scoped
+    # user: `../../scripts/rustfs-provision.sh --user models --bucket models`.
+    kubeai:s3/endpoint: http://rustfs.rustfs:9000
+    kubeai:s3/image: rustfs/rc:latest
+    # kubeai:s3/accessKey: <access key>
+    # kubeai:s3/secretKey:
+    #
     # Per-node model hosts: GPU type, storage and GPU env; see components/kubeai/kubeai.md
     # kubeai:modelNodes:
     #     value:

@@ -61,6 +61,29 @@ The model gets its own resource profile, so the request covers that model alone;
 
 A GGUF already present in the node's model volume can be served by llama.cpp without downloading it again: `url` accepts `pvc://<claim>/<dir>?model=<file>`, with `engine: LlamaCpp`, a per-model `image` and `args`. Pin the image by digest when the build's architecture or speculative-decoding support matters; see [`spec/kubeai.md`](../../spec/kubeai.md).
 
+### Models from S3
+
+llama.cpp models can come from an S3 bucket such as RustFS, so rebuilding a node or
+adding another one does not download from HuggingFace again. KubeAI does not support
+`s3://` with llama.cpp, so a loader Job copies the model's directory to the node's model
+volume first. The model then takes space both in the bucket and on the node.
+
+```sh
+./scripts/rustfs-provision.sh --user models --bucket models
+
+# Upload once, one directory per model; include the mmproj file if it has one
+hf download <repo> <file>.gguf --local-dir ./<model>
+rc mirror ./<model>/ rustfs/models/<model>/
+
+cd stacks/ai
+pulumi config set kubeai:s3/accessKey <access-key>
+pulumi config set --secret kubeai:s3/secretKey <secret-key>
+pulumi config set --path 'kubeai:modelDefinitions.<model>.engine' LlamaCpp
+pulumi config set --path 'kubeai:modelDefinitions.<model>.url' 's3://models/<model>/<file>.gguf'
+```
+
+Use a new directory for a new version of a model; the loader compares file sizes only.
+
 The node `env` carries hardware settings such as `HSA_OVERRIDE_GFX_VERSION` and
 `HCC_AMDGPU_TARGETS`. Model engine settings belong on the definition and override
 the node value. KubeAI does not set a context length, so Ollama uses its 4096-token

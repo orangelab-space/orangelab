@@ -25,6 +25,7 @@ import {
     createModelResources,
     createModelVolumes,
 } from './model-resources';
+import { createS3Loaders } from './s3-loader';
 
 export class KubeAi extends pulumi.ComponentResource {
     public readonly app: Application;
@@ -99,6 +100,13 @@ export class KubeAi extends pulumi.ComponentResource {
             ollamaImages: images.ollama ?? {},
             tolerations,
         });
+        const s3Loaders = createS3Loaders({
+            ...resourceArgs,
+            deadlineSeconds: modelLoaderDeadlineSeconds,
+            definitions,
+            dependsOn,
+            tolerations,
+        });
         createModelResources({
             ...resourceArgs,
             claims,
@@ -106,6 +114,7 @@ export class KubeAi extends pulumi.ComponentResource {
             dependsOn,
             loaders,
             nodes,
+            s3Loaders,
         });
 
         if (config.enableMonitoring()) {
