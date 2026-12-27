@@ -9,10 +9,12 @@
 | Configuration | https://mosquitto.org/man/mosquitto-conf-5.html      |
 | Docker Image  | https://hub.docker.com/_/eclipse-mosquitto           |
 | Endpoints     | `mqtt://mosquitto.mosquitto:1883` (cluster-internal) |
+| Dashboard     | `https://mosquitto.<domain>/`                        |
 
 Eclipse Mosquitto is an MQTT broker used to connect [Frigate](../frigate/frigate.md)
 and [Home Assistant](../home-assistant/home-assistant.md). The broker is only
-reachable inside the cluster and requires a username and password.
+reachable inside the cluster and requires a username and password. The dashboard shows
+broker statistics and listeners on the private network, with the same credentials.
 
 ## Installation
 

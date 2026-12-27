@@ -60,6 +60,7 @@ config:
     # matter:primaryInterface: enp3s0
 
     mosquitto:enabled: false
+    mosquitto:hostname: mosquitto
     mosquitto:image: eclipse-mosquitto:2
     mosquitto:user: mqtt
     mosquitto:storageSize: 1Gi

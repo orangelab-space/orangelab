@@ -5,6 +5,7 @@ export class Mosquitto extends pulumi.ComponentResource {
     public readonly app: Application;
     public readonly host: pulumi.Input<string>;
     public readonly port = 1883;
+    private readonly dashboardPort = 9883;
     public readonly username: string;
     public readonly password: pulumi.Output<string>;
 
@@ -46,6 +47,7 @@ export class Mosquitto extends pulumi.ComponentResource {
             ],
             ports: [
                 { name: 'mqtt', port: this.port, protocol: 'tcp', exposure: 'internal' },
+                { name: 'http', port: this.dashboardPort },
             ],
             resources: {
                 requests: { cpu: '10m', memory: '32Mi' },
@@ -68,9 +70,12 @@ export class Mosquitto extends pulumi.ComponentResource {
             'persistence true',
             'persistence_location /mosquitto/data/',
             'log_dest stdout',
-            'listener 1883',
             'allow_anonymous false',
             'password_file /mosquitto/data/passwd',
+            `listener ${String(this.port)}`,
+            `listener ${String(this.dashboardPort)}`,
+            'protocol http_api',
+            'http_dir /usr/share/mosquitto/dashboard',
             '',
         ].join('\n');
     }
