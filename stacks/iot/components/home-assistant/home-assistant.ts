@@ -118,6 +118,14 @@ export class HomeAssistant extends pulumi.ComponentResource {
                         },
                         privileged: Boolean(args.devices?.length),
                     },
+                    // A busy disk, such as during a volume rebuild, can delay startup
+                    // past the liveness limit of a minute, which restarts it forever.
+                    startupProbe: {
+                        httpGet: { path: '/', port: 'http', scheme: 'HTTP' },
+                        periodSeconds: 10,
+                        timeoutSeconds: 5,
+                        failureThreshold: 18,
+                    },
                     tolerations: this.app.nodes.getTolerations(),
                 },
             },
