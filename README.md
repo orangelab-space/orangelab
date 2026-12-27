@@ -71,14 +71,25 @@ See [Hardware stack](./stacks/hardware/README.md) for more information.
 
 ## Kubernetes Cluster
 
-Configure **Pulumi** then install **Tailscale** and **K3S** on each node you want to add to the cluster:
+Start with the [admin node](./docs/install-admin.md), where you run Pulumi and set up Tailscale or Headscale. Then add cluster nodes using either method below. You can use both in the same cluster.
 
-- [Installation - Admin node](./docs/install-admin.md) - Initial Pulumi and Tailscale setup
-- [Installation - Linux node configuration](./docs/install-linux.md) - Configure nodes (firewall, suspend settings)
-- [Installation - Proxmox VE host](./docs/proxmox-host.md) - Install Proxmox VE and join the host to the tailnet
-- [Installation - Proxmox VE node](./docs/proxmox-node.md) - Create K3s nodes as Proxmox VE virtual machines
-- [Installation - SSH configuration](./docs/install-ssh.md) (Optional) - Configure SSH keys on nodes for easier access
-- [Installation - K3s cluster](./docs/install-k3s.md) - Install Kubernetes cluster and label nodes
+### Manual
+
+For physical machines, cloud instances and virtual machines you create yourself. Repeat for each node:
+
+1. [Linux node configuration](./docs/install-linux.md) - Tailscale, firewall, swap, storage disks and suspend settings. See also the notes for [Fedora](./docs/install-linux-fedora.md), [Alpine](./docs/install-linux-alpine.md) and [Zimaboard (ZimaOS)](./docs/install-linux-zima.md)
+2. [SSH configuration](./docs/install-ssh.md) (Optional) - SSH keys for easier access to nodes
+3. [K3s cluster](./docs/install-k3s.md) - Install the K3s server on the first node, then agents on the others
+
+To create a Proxmox VE virtual machine by hand, follow [Proxmox VE node](./docs/proxmox-node.md) instead.
+
+### Proxmox
+
+[`orangelab-proxmox`](https://github.com/orangelab-space/orangelab-proxmox) ↗ creates virtual machines with Pulumi and sets them up as K3s servers or agents. Use it for a new cluster or to add nodes to an existing one:
+
+1. [Proxmox VE host](./docs/proxmox-host.md) - Install Proxmox VE, prepare storage and join the host to the tailnet
+2. [`orangelab-proxmox` quick start](https://github.com/orangelab-space/orangelab-proxmox#quick-start) ↗ - Configure and deploy the virtual machines. For a new cluster, see [Creating a new cluster](https://github.com/orangelab-space/orangelab-proxmox#creating-a-new-cluster) ↗
+3. [Save server configuration](./docs/install-k3s.md#save-server-configuration) - For a new cluster, add the server IP and agent token to the core stack
 
 ## Core components
 
@@ -201,7 +212,8 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 - [Installation - Fedora Linux](./docs/install-linux-fedora.md) - Node configuration for plain Fedora
 - [Installation - Zimaboard (ZimaOS)](./docs/install-linux-zima.md) - Node configuration for ZimaOS
 - [Installation - Proxmox VE host](./docs/proxmox-host.md) - Install Proxmox VE and join the host to the tailnet
-- [Installation - Proxmox VE node](./docs/proxmox-node.md) - Create K3s nodes as Proxmox VE virtual machines
+- [Installation - Proxmox VE node](./docs/proxmox-node.md) - Create a Proxmox VE virtual machine by hand and join it to K3s
+- [`orangelab-proxmox`](https://github.com/orangelab-space/orangelab-proxmox) ↗ - Create K3s server and agent virtual machines on Proxmox VE with Pulumi
 - [Installation - SSH configuration](./docs/install-ssh.md) - Configure SSH keys on nodes for easier access
 - [Installation - K3s cluster](./docs/install-k3s.md) - Install Kubernetes cluster and label nodes
 - [Public services](./docs/public-services.md) - Publish applications and expose the Traefik public gateway with a router forward or VPS proxy
