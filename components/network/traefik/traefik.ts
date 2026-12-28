@@ -130,7 +130,8 @@ export class Traefik extends pulumi.ComponentResource {
                                     entryPoint: {
                                         permanent: true,
                                         scheme: 'https',
-                                        to: 'publicwebsecure',
+                                        // Clients reach this entry point through a forward from 443.
+                                        to: ':443',
                                     },
                                 },
                             },
