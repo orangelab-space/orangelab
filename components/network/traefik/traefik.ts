@@ -46,6 +46,13 @@ export class Traefik extends pulumi.ComponentResource {
                 chart: 'traefik',
                 repo: 'https://traefik.github.io/charts',
                 values: {
+                    // Clients reach publicwebsecure through a forward from 443. The chart
+                    // only accepts entry point names as a redirect target, not a port.
+                    additionalArguments: [
+                        '--entryPoints.publicweb.http.redirections.entryPoint.to=:443',
+                        '--entryPoints.publicweb.http.redirections.entryPoint.scheme=https',
+                        '--entryPoints.publicweb.http.redirections.entryPoint.permanent=true',
+                    ],
                     affinity: this.app.nodes.getAffinity(),
                     api: { dashboard: true },
                     deployment: { kind: 'DaemonSet' },
@@ -125,16 +132,6 @@ export class Traefik extends pulumi.ComponentResource {
                             expose: { default: true },
                             exposedPort: 10080,
                             port: 10080,
-                            http: {
-                                redirections: {
-                                    entryPoint: {
-                                        permanent: true,
-                                        scheme: 'https',
-                                        // Clients reach this entry point through a forward from 443.
-                                        to: ':443',
-                                    },
-                                },
-                            },
                         },
                         publicwebsecure: {
                             expose: { default: true },
