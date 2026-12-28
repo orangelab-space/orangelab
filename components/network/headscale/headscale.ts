@@ -5,12 +5,44 @@ import {
     OidcProviderSettings,
     requireOutput,
 } from '@orangelab/pulumi';
+import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 
 import { createHeadscaleConfig } from './headscale-config';
 
+type DeploymentSpec = kubernetes.types.input.apps.v1.DeploymentSpec;
+type PodTemplateSpec = kubernetes.types.input.core.v1.PodTemplateSpec;
+type PodSpec = kubernetes.types.input.core.v1.PodSpec;
+
 export interface HeadscaleArgs {
     oidc?: OidcProviderSettings;
+}
+
+/**
+ * Headscale does not serve until it has read the issuer's discovery document. When
+ * the public route to the issuer crosses the tailnet, a cold start would wait for
+ * itself, so the pod can be told to use the ingress on its own node instead.
+ */
+function resolveIssuerLocally(
+    issuer: pulumi.Input<string | undefined>,
+    ip: string | undefined,
+): pulumi.ResourceTransformation {
+    return ({ type, props, opts }) => {
+        if (!ip || type !== 'kubernetes:apps/v1:Deployment') return undefined;
+        const hostAliases = pulumi
+            .unsecret(pulumi.output(issuer))
+            .apply(url => (url ? [{ ip, hostnames: [new URL(url).hostname] }] : []));
+        const deployment = (props as { spec: DeploymentSpec }).spec;
+        const template = deployment.template as PodTemplateSpec;
+        const spec: DeploymentSpec = {
+            ...deployment,
+            template: {
+                ...template,
+                spec: { ...(template.spec as PodSpec), hostAliases },
+            },
+        };
+        return { props: { ...(props as object), spec }, opts };
+    };
 }
 
 /** Self-hosted Tailscale control plane, served as plain HTTP behind the routing provider. */
@@ -35,7 +67,16 @@ export class Headscale extends pulumi.ComponentResource {
         args: HeadscaleArgs = {},
         opts?: pulumi.ResourceOptions,
     ) {
-        super('orangelab:network:Headscale', name, args, opts);
+        super('orangelab:network:Headscale', name, args, {
+            ...opts,
+            transformations: [
+                ...(opts?.transformations ?? []),
+                resolveIssuerLocally(
+                    args.oidc?.providerBaseUrl,
+                    config.get(name, 'issuerIp'),
+                ),
+            ],
+        });
         config.requireEnabled(name, 'traefik');
 
         this.app = new Application(this, name, {

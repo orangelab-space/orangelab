@@ -67,6 +67,7 @@ VPS-proxy methods.
 | `headscale:derp/regionCode`    | Region name shown in `tailscale status`. Default `headscale`              |
 | `headscale:derp/externalIp`    | Relay's public IPv4. Required when `derp/enabled`                         |
 | `headscale:derp/fallback`      | Also load Tailscale's public DERP map. Default `true`                     |
+| `headscale:issuerIp`           | Local ingress for Pocket ID, see [reboots](#server-reboots)               |
 | `headscale:overrideLocalDns`   | Push `nameservers` onto every client. Default `false`                     |
 | `headscale:nameservers`        | Comma-separated resolvers, preferred first. Unset = none                  |
 
@@ -149,7 +150,17 @@ systemctl restart k3s
 ```
 
 Sign-in is unavailable until the Pocket ID pod is scheduled: Headscale reads the
-issuer's discovery document at startup and does not serve without it.
+issuer's discovery document at startup and does not serve without it. If the
+public route to Pocket ID crosses the tailnet, that request waits for Headscale
+itself. Run both on the K3s server, each with a volume replica there, and set
+`headscale:issuerIp` to that node's LAN address so the pod uses the local ingress.
+
+Headscale also needs cluster DNS at startup. K3s runs a single CoreDNS pod, which
+can land on another node; run one per node so the server has its own:
+
+```sh
+kubectl -n kube-system scale deployment coredns --replicas=<node-count>
+```
 
 ## Naming
 

@@ -113,6 +113,9 @@ config:
     # headscale:auth: pocket
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     headscale:auth/allowedGroups: admin,vpn-users
+    # LAN address of the node running Headscale and Pocket ID. Set it when the
+    # public route to Pocket ID crosses the tailnet, or a cold start deadlocks.
+    # headscale:issuerIp: 192.0.2.10
     #
     # Run the built-in DERP relay for clients that cannot connect directly.
     # Disabled = clients relay through Tailscale's public DERP servers.
