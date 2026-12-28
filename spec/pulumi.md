@@ -508,12 +508,19 @@ It runs from the repository root, uses the current login (override with
 `--backend` / `PULUMI_BACKEND_URL`), and accepts `--alias`, `--bucket` and
 `--help`. Run it when no deploy is in progress.
 
+Exports cover every stack in the backend, but `Pulumi.*.yaml` files are only
+collected from this repository. Pass `--repo <path>` (repeatable, or
+`PULUMI_BACKUP_REPOS`, colon-separated) for other repositories that share the
+backend. The script warns about every stack whose config file it did not find;
+without that file the stack config is lost.
+
 The archive contains:
 
 - `pulumi-state/exports/<project>__<stack>.json` — one `pulumi stack export` per
   stack
 - `pulumi-state/config/...` — the `Pulumi.*.yaml` files (needed for the
   encryption salt)
+- `pulumi-state/config-repos/<repo>/...` — the same for each `--repo`
 - `pulumi-state/manifest.json` — timestamp, backend and stack list
 
 It does **not** contain the passphrase. Without it the secrets in the exports
@@ -573,6 +580,10 @@ passphrase` keeps the salt from an existing file.
 
 5. `pulumi preview` on the core stack and one module to confirm the state
    matches the cluster.
+
+To test an archive without touching the current backend, restore into an empty
+directory with `PULUMI_BACKEND_URL=file://<dir>` set, then run `pulumi preview`
+with the same variable. It should report every resource as unchanged.
 
 The export file name is the fully qualified stack name with `/` replaced by
 `__`; `manifest.json` lists them.

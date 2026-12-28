@@ -22,12 +22,15 @@ Options:
   --bucket <name>    destination bucket (default: $bucket)
   --backend <url>    Pulumi backend URL; defaults to the current login or
                      PULUMI_BACKEND_URL
+  --repo <path>      another repository with stacks in the same backend, whose
+                     Pulumi.*.yaml files to include; can be repeated
   -h, --help         Show this help
 
 Environment:
   PULUMI_BACKUP_ALIAS         Default for --alias
   PULUMI_BACKUP_BUCKET        Default for --bucket
   PULUMI_BACKEND_URL          Default for --backend
+  PULUMI_BACKUP_REPOS         Colon-separated default for --repo
   PULUMI_CONFIG_PASSPHRASE_FILE
                               Passphrase file; required when unset below
   PULUMI_CONFIG_PASSPHRASE    Passphrase as a value
@@ -35,6 +38,7 @@ Environment:
 Archive layout:
   pulumi-state/exports/<project>__<stack>.json
   pulumi-state/config/<path>/Pulumi.<stack>.yaml
+  pulumi-state/config-repos/<repo>/<path>/Pulumi.<stack>.yaml
   pulumi-state/manifest.json
 
 Restore: see docs/pulumi.md#backing-up-state
@@ -44,13 +48,17 @@ EOF
 alias_name="${PULUMI_BACKUP_ALIAS:-pulumi-backup}"
 bucket="${PULUMI_BACKUP_BUCKET:-pulumi-backup}"
 backend="${PULUMI_BACKEND_URL:-}"
+extra_repos=()
+if [[ -n "${PULUMI_BACKUP_REPOS:-}" ]]; then
+    IFS=: read -r -a extra_repos <<<"$PULUMI_BACKUP_REPOS"
+fi
 
 #
 # Parameter parsing
 #
 while (($# > 0)); do
     case "$1" in
-        --alias|--bucket|--backend)
+        --alias|--bucket|--backend|--repo)
             if [[ $# -lt 2 || "$2" == -* ]]; then
                 printf 'Missing value for %s\n\n' "$1" >&2
                 usage >&2
@@ -60,6 +68,7 @@ while (($# > 0)); do
                 --alias) alias_name="$2" ;;
                 --bucket) bucket="$2" ;;
                 --backend) backend="$2" ;;
+                --repo) extra_repos+=("$2") ;;
             esac
             shift 2
             ;;
@@ -82,6 +91,13 @@ if [[ ! -f Pulumi.yaml ]]; then
     printf 'Run this script from the repository root (Pulumi.yaml not found).\n' >&2
     exit 1
 fi
+
+for repo in "${extra_repos[@]}"; do
+    if [[ ! -d "$repo" ]]; then
+        printf 'Repository not found: %s\n' "$repo" >&2
+        exit 1
+    fi
+done
 
 if [[ -z "${PULUMI_CONFIG_PASSPHRASE_FILE:-}" && -z "${PULUMI_CONFIG_PASSPHRASE:-}" ]]; then
     printf 'Set PULUMI_CONFIG_PASSPHRASE_FILE or PULUMI_CONFIG_PASSPHRASE.\n' >&2
@@ -133,16 +149,36 @@ done
 #
 # Copy stack config (contains the encryption salt)
 #
-while IFS= read -r -d '' file; do
-    file="${file#./}"
-    stack_name="${file##*/Pulumi.}"
-    stack_name="${stack_name%.yaml}"
-    if [[ -z "${exported_stacks[$stack_name]:-}" ]]; then
-        continue
+declare -A saved_configs=()
+copy_configs() {
+    local source_dir="$1" target_dir="$2" file stack_name
+    while IFS= read -r -d '' file; do
+        file="${file#"$source_dir"/}"
+        stack_name="$(basename "$file")"
+        stack_name="${stack_name#Pulumi.}"
+        stack_name="${stack_name%.yaml}"
+        if [[ -z "${exported_stacks[$stack_name]:-}" ]]; then
+            continue
+        fi
+        mkdir -p "$target_dir/$(dirname "$file")"
+        cp "$source_dir/$file" "$target_dir/$file"
+        saved_configs["$stack_name"]=1
+    done < <(find "$source_dir" -name 'Pulumi.*.yaml' -not -name '*.bak.*' \
+        -not -path '*/node_modules/*' -print0)
+}
+
+copy_configs . "$artifact/config"
+for repo in "${extra_repos[@]}"; do
+    repo="$(cd "$repo" && pwd)"
+    copy_configs "$repo" "$artifact/config-repos/$(basename "$repo")"
+done
+
+for stack_name in "${!exported_stacks[@]}"; do
+    if [[ -z "${saved_configs[$stack_name]:-}" ]]; then
+        printf 'WARNING: no Pulumi.%s.yaml found; use --repo if it is in another repository.\n' \
+            "$stack_name" >&2
     fi
-    mkdir -p "$artifact/config/$(dirname "$file")"
-    cp "$file" "$artifact/config/$file"
-done < <(find . -name 'Pulumi.*.yaml' -not -name '*.bak.*' -not -path './node_modules/*' -print0)
+done
 
 printf '%s\n' "${stacks[@]}" | jq -R . | jq -s . >"$work_dir/stacks.json"
 cat >"$artifact/manifest.json" <<EOF

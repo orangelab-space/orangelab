@@ -51,7 +51,8 @@ archive to RustFS:
 ```
 
 The archive holds one `pulumi stack export` per stack, plus the `Pulumi.*.yaml`
-files (they contain the encryption salt). It does not hold the passphrase, so
+files (they contain the encryption salt). Add `--repo <path>` for another
+repository whose stacks use the same backend. It does not hold the passphrase, so
 keep that in your password manager — without it the archive cannot be decrypted.
 
 Run it daily from cron (non-interactive, so pass the environment explicitly):
