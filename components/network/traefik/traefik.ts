@@ -57,6 +57,9 @@ export class Traefik extends pulumi.ComponentResource {
                     api: { dashboard: true },
                     deployment: { kind: 'DaemonSet' },
                     experimental: {
+                        // Without this, a failed plugin download at startup (for example
+                        // DNS not ready yet) leaves OIDC routes broken until a restart.
+                        abortOnPluginFailure: true,
                         plugins: {
                             'traefik-oidc-auth': {
                                 moduleName: 'github.com/sevensolutions/traefik-oidc-auth',

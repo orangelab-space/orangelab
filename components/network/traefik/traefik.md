@@ -45,6 +45,12 @@ pulumi config set traefik:auth/clientSecret <client-secret> --secret
 pulumi up
 ```
 
+## Startup and internet access
+
+Traefik downloads the OIDC plugin every time it starts. If the download fails, Traefik exits and Kubernetes restarts it until it succeeds, with up to 5 minutes between attempts. This lets it recover by itself when DNS is not ready after a server reboot.
+
+As a result, Traefik cannot start without internet access, and no app is reachable through it until the connection returns. A Traefik that is already running is not affected.
+
 ## Public exposure
 
 By default everything Traefik serves is private — reachable only over the
