@@ -60,6 +60,8 @@ export class AlbyHub extends pulumi.ComponentResource {
             },
             runAsUser: 1000,
             volumeOwnerUserId: 1000,
+            // LDK aborts when another instance still has its database open.
+            updateStrategy: 'Recreate',
         });
     }
 
