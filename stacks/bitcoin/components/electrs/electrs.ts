@@ -4,8 +4,8 @@ import { RpcUser } from '../../utils/rpc-user';
 
 export interface ElectrsArgs {
     rpcUser: RpcUser;
+    /** In-cluster `host:port` of Bitcoin RPC, which also serves the REST API Electrs reads blocks from. */
     bitcoinRpcUrl: pulumi.Input<string>;
-    bitcoinP2pUrl: pulumi.Input<string>;
 }
 
 export class Electrs extends pulumi.ComponentResource {
@@ -32,7 +32,6 @@ export class Electrs extends pulumi.ComponentResource {
                             this.args.rpcUser.password
                         }"
                         daemon_rpc_addr = "${rpcHost}"
-                        daemon_p2p_addr = "${this.args.bitcoinP2pUrl}"
                         db_dir = "/data"
                         electrum_rpc_addr = "0.0.0.0:50001"
                         log_filters = ${this.app.debug ? '"DEBUG"' : '"INFO"'}
@@ -43,7 +42,7 @@ export class Electrs extends pulumi.ComponentResource {
     }
 
     private createDeployment() {
-        if (!this.args.bitcoinRpcUrl || !this.args.bitcoinP2pUrl) return;
+        if (!this.args.bitcoinRpcUrl) return;
         const extraArgs = config.get(this.name, 'extraArgs') ?? '';
         this.app.addDeployment({
             ports: [{ name: 'rpc', port: 50001, protocol: 'tls' }],

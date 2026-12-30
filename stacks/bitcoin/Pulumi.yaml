@@ -89,8 +89,8 @@ config:
     electrs:storageSize: 200Gi
     electrs:storageClass: longhorn-single-replica
     electrs:hostname: electrs
-    # Held at 0.11.x: 0.12 needs bitcoind -rest=1, Bitcoin Core 31+ (not Knots 29) and a full reindex
-    electrs:image: getumbrel/electrs:v0.11.1
+    # 0.12 needs Bitcoin Core 31+ (not Knots 29) and rebuilds the index of older versions
+    electrs:image: getumbrel/electrs:v0.12.0
 
     lnbits:enabled: false
     lnbits:hostname: lnbits

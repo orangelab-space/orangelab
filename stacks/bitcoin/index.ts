@@ -29,21 +29,17 @@ const bitcoinCore = config.isEnabled('bitcoin-core')
 const bitcoinRpcUrl =
     bitcoinKnots?.app.network.clusterEndpoints['bitcoin-knots-rpc'] ??
     bitcoinCore?.app.network.clusterEndpoints['bitcoin-core-rpc'];
-const bitcoinP2pUrl =
-    bitcoinKnots?.app.network.clusterEndpoints['bitcoin-knots-p2p'] ??
-    bitcoinCore?.app.network.clusterEndpoints['bitcoin-core-p2p'];
 
 const electrs =
-    config.isEnabled('electrs') && bitcoinRpcUrl && bitcoinP2pUrl
+    config.isEnabled('electrs') && bitcoinRpcUrl
         ? new Electrs('electrs', {
               rpcUser: rpcUsers.electrs,
               bitcoinRpcUrl,
-              bitcoinP2pUrl,
           })
         : undefined;
 
 if (config.isEnabled('electrs')) {
-    assert(bitcoinRpcUrl && bitcoinP2pUrl, 'Bitcoin node must be enabled for Electrs');
+    assert(bitcoinRpcUrl, 'Bitcoin node must be enabled for Electrs');
 }
 
 const mempool =

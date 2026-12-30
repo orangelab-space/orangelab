@@ -92,6 +92,7 @@ ${privacyLines}
 maxconnections=${maxConnections.toString()}
 nodebuglogfile=1
 printtoconsole=1
+rest=1
 rpcallowip=0.0.0.0/0
 rpcbind=0.0.0.0
 server=1

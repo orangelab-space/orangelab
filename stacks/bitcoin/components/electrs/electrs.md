@@ -19,12 +19,28 @@ Requires a Bitcoin node ([`bitcoin-core`](../bitcoin-core/bitcoin-core.md) or [`
 pulumi config set electrs:enabled true
 
 # (Optional) lock version
-pulumi config set electrs:image getumbrel/electrs:v0.11.1
+pulumi config set electrs:image getumbrel/electrs:v0.12.0
 
 pulumi up
 ```
 
 Once indexing finishes, use `electrs:50001` (Tailscale) or `tls://electrs.<domain>:3443` (Traefik) to connect your wallets.
+
+## Upgrading from 0.11
+
+Version 0.12 needs Bitcoin Core 31 or newer and rebuilds the index, which takes a few hours
+and at least 120 GB of free space. It reads blocks over the REST API instead of P2P.
+
+Bitcoin Knots 29 is not supported. With it, stay on 0.11, which also needs the P2P address:
+
+```sh
+pulumi config set electrs:image getumbrel/electrs:v0.11.1
+pulumi config set electrs:extraArgs -- "--daemon-p2p-addr=bitcoin-knots.bitcoin-knots:8333"
+```
+
+Electrs 0.11 can't read pending transactions from Bitcoin Core 32, downloads them in a loop
+and answers slowly. Until you upgrade, add `-deprecatedrpc=bip125` to
+`bitcoin-core:commandArgs`.
 
 ---
 
