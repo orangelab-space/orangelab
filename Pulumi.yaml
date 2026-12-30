@@ -340,7 +340,7 @@ config:
     pocket:hostname: pocket
     # Recursive: v3 runs as 65532 and existing data files are owned by 1000
     pocket:fixVolumePermissions: '-R'
-    pocket:image: pocketid/pocket-id:v3.5.0
+    pocket:image: pocketid/pocket-id:v3.6.0
     pocket:storageSize: 1Gi
     # pocket:encryptionKey:
     #   secure: ENCRYPTION_KEY
