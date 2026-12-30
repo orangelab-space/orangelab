@@ -58,10 +58,13 @@ export class Services {
                         matchLabels: this.args.metadata.getSelectorLabels(spec.name),
                     },
                     template: podSpec.createPodTemplateSpec(spec),
-                    strategy: {
-                        type: 'RollingUpdate',
-                        rollingUpdate: { maxSurge: 0, maxUnavailable: 1 },
-                    },
+                    strategy:
+                        spec.updateStrategy === 'Recreate'
+                            ? { type: 'Recreate' }
+                            : {
+                                  type: 'RollingUpdate',
+                                  rollingUpdate: { maxSurge: 0, maxUnavailable: 1 },
+                              },
                 },
             },
             {

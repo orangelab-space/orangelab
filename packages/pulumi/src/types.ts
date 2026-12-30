@@ -169,6 +169,13 @@ export interface ContainerSpec {
     volumeOwnerUserId?: number;
     restartPolicy?: string;
     /**
+     * How a deployment replaces its pod. The default `RollingUpdate` starts the
+     * new pod while the old one is still shutting down. Use `Recreate` for an app
+     * that cannot share its data with a second instance, such as one that locks a
+     * database on its volume: the new pod then waits until the old one has exited.
+     */
+    updateStrategy?: 'RollingUpdate' | 'Recreate';
+    /**
      * Additional containers that share the pod's network namespace. They are
      * not given a Service, so they are only reachable from the main container
      * or from outside through a port they expose themselves.
