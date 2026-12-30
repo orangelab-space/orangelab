@@ -45,6 +45,25 @@ Open `https://albyhub/` and set the unlock password on first run. It protects th
 seed and is required after every restart, so keep it somewhere safe — losing it
 means losing access to the wallet.
 
+### Auto-unlock
+
+To start the node without entering the password after each restart, set it as a
+secret. The command prompts for the value, which keeps it out of the shell history:
+
+```sh
+pulumi config set --secret albyhub:AUTO_UNLOCK_PASSWORD
+pulumi up
+```
+
+Without the secret, unlock the node in the UI or enable **Settings → Auto Unlock**.
+The UI itself always asks for the password.
+
+Either way Alby Hub saves the password unencrypted in its database, so anyone who
+can read the volume or its backups can open the wallet. Removing the secret does
+not clear the saved copy; disable auto-unlock in the UI as well. To change the
+unlock password, disable auto-unlock in the UI first, then update the secret too:
+the old value would be written back on the next start.
+
 By default the node is private: the UI is reachable on the tailnet and Lightning
 port `9735` is not published. Outbound channels and payments work as usual.
 

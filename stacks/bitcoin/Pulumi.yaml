@@ -31,6 +31,8 @@ config:
     albyhub:auth/allowedGroups: admin,albyhub-users
     # Public address peers use to reach the node; set with network/public=true.
     # albyhub:LDK_ANNOUNCEMENT_ADDRESSES: <public-ip>:9735
+    # Starts the node without the UI after a restart. Set with --secret; see albyhub.md.
+    # albyhub:AUTO_UNLOCK_PASSWORD: <unlock-password>
 
     bitcoin-core:enabled: false
     bitcoin-core:hostname: bitcoin

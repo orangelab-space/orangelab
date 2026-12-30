@@ -37,6 +37,7 @@ export class AlbyHub extends pulumi.ComponentResource {
             });
         }
 
+        const autoUnlockPassword = config.getSecret(this.name, 'AUTO_UNLOCK_PASSWORD');
         this.app.addDeployment({
             ports,
             volumeMounts: [{ mountPath: '/data' }],
@@ -49,6 +50,9 @@ export class AlbyHub extends pulumi.ComponentResource {
                     this.name,
                     'LDK_ANNOUNCEMENT_ADDRESSES',
                 ),
+            },
+            envSecret: autoUnlockPassword && {
+                AUTO_UNLOCK_PASSWORD: autoUnlockPassword,
             },
             resources: {
                 requests: { cpu: '100m', memory: '256Mi' },
