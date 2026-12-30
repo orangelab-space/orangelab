@@ -231,6 +231,8 @@ labels. After the node is Ready, run `scripts/k3s-label-node.sh <node>` to apply
 role labels such as `node-role.kubernetes.io/longhorn=true` through the API
 (kubelet refuses them on `--node-label`). Re-run the label script after changing
 role labels; re-run the installer after changing taints or kubelet-safe labels.
+Taints on a node that has already joined also need `kubectl taint`, see
+[Taint effects](#taint-effects).
 
 ```yaml
 orangelab:nodes:
@@ -257,8 +259,30 @@ pulumi config set <app>:requiredNodeLabel orangelab/dedicated=<role>
 `tolerations` accepts a comma-separated list of `key=value:Effect` entries, or
 `key:Effect` to match any value (`Exists`). A key-only taint (`key:Effect`) is
 enough for a single reserved node; values (`key=value:Effect`) let you
-distinguish roles on the same key. Use `NoSchedule`; existing pods are not
-evicted when a taint is added, so restart them after applying it.
+distinguish roles on the same key. Existing pods are not evicted when a taint is
+added, so restart them after applying it.
+
+#### Taint effects
+
+| Effect             | Use                                                                      |
+| ------------------ | ------------------------------------------------------------------------ |
+| `NoSchedule`       | Reserve the node. Every workload on it needs a toleration.               |
+| `PreferNoSchedule` | Keep other apps away when possible. No tolerations needed, not enforced. |
+
+Use `PreferNoSchedule` for a node that also stores Longhorn replicas, unless it must
+be reserved. `NoSchedule` there also needs `longhorn:tolerations`, and Longhorn only
+applies a change fully once all volumes are detached. Pin the node's own apps with
+`requiredNodeLabel`.
+
+K3s applies taints from the installer only when a node first joins. To change one on
+an existing node, update `orangelab:nodes`, re-run the installer, then apply it:
+
+```sh
+kubectl taint node <node> orangelab/dedicated=<role>:PreferNoSchedule
+
+# Remove the old taint, if its effect was different
+kubectl taint node <node> orangelab/dedicated:NoSchedule-
+```
 
 ### Volume Affinity
 

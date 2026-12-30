@@ -24,9 +24,10 @@ The API step sets them, which keeps the ROLES column in `kubectl get nodes` and
 Headlamp working. Do not pass role labels to the installer.
 
 Taints and kubelet-safe labels stay in the installer so they are present before
-the node becomes schedulable. kubelet re-applies its flags on every start, so an
-API edit to an installer-managed label or taint is not persistent. The label
-script intentionally handles only role labels.
+the node becomes schedulable. kubelet re-applies its label flags on every start, so
+an API edit to an installer-managed label is not persistent. Taint flags only apply
+when the node first registers, see [Changing a taint value](#changing-a-taint-value).
+The label script intentionally handles only role labels.
 
 - Do not edit `/etc/rancher/k3s/config.yaml`: a k3s uninstall wipes it.
 - Do not add a Pulumi resource or dynamic provider that patches nodes. The
@@ -124,13 +125,14 @@ had untolerated taint(s)`, even though the app-level config is set.
 ## Changing a taint value
 
 Update the taint in `orangelab:nodes` and re-run the node's install script
-(`scripts/k3s-server.sh <node>` or `scripts/k3s-agent.sh <node>`). kubelet
-re-applies the installer's taints on every start, so a `kubectl taint` or
-`kubectl patch` change is not persistent.
+(`scripts/k3s-server.sh <node>` or `scripts/k3s-agent.sh <node>`), then apply it
+with `kubectl taint`. kubelet uses the installer's taints only when the node first
+registers: a restart neither adds a changed taint nor reverts a manual one. The
+installer still needs the new value, for when the node is registered again.
 
-If you must repair a taint manually, note that
 `kubectl taint node <node> key=old:NoSchedule-` removes all taints with that key
-and effect, not just the matching value.
+and effect, not just the matching value. A taint with a different effect is added
+next to the old one, so remove the old one explicitly.
 
 Then update the app tolerations and any infrastructure tolerations that must run
 on the node (Longhorn, NFD, Beszel, node-exporter, Prometheus).
