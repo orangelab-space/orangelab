@@ -225,3 +225,4 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 - [Multi-Stack Deployment](./docs/stacks.md) - Deploy applications as independent Pulumi stacks
 - [Troubleshooting](./docs/troubleshooting.md) - Common issues and solutions
 - [Upgrade Guide](./docs/upgrade.md) - Upgrading your OrangeLab installation
+- [Rotating the K3s token](./docs/rotate-k3s-token.md) - Replace the token nodes use to join the cluster
