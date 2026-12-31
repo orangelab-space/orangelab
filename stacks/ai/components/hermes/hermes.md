@@ -19,6 +19,7 @@ default profile monitors your cluster and chats over White Noise, and uses
 
 - **`kubectl`**: read-only cluster access, Secrets excluded.
 - **`gh`**: GitHub, after you set a token.
+- **Home Assistant**: read-only smart-home tools, after you set a token.
 - **LNbits**: wallet API for paying invoices and receiving sats, after you set the wallet keys.
 
 ## Installation
@@ -195,6 +196,52 @@ The addon is off by default. When enabled, the agent's tool shells get
 reads the balance and creates invoices; the admin key also pays bolt11 invoices.
 The default URL points at the in-cluster LNbits service; override it with
 `pulumi config set hermes:lnbits/url <url>` if LNbits runs elsewhere.
+
+### Home Assistant
+
+```sh
+# Create token: Profile -> Security -> Long-Lived Access -> Tokens
+pulumi config set --secret hermes:homeassistant/token <token>
+pulumi config set hermes:homeassistant/enabled true # default: false
+pulumi up
+```
+
+#### Access control
+
+By default the agent can list, read, and call services on every entity the token can access. There is no separate read-only switch or per-action filter.
+
+- `homeassistant/allowlist`: entity ID prefixes or globs the tools are limited to, for listing, reading, and control alike.
+- `homeassistant/denylist`: entity ID prefixes or globs always excluded; wins over the allowlist. Other entities stay visible and controllable.
+- `homeassistant/maxEntities`: cap on `ha_list_entities` results.
+
+When either list is set, `ha_call_service` refuses indirect targets (`area_id`, `device_id`, `floor_id`, `label_id`), `entity_id: all`, and calls naming no entity; `notify.*` and `persistent_notification.*` still pass.
+
+This is a guardrail, not a sandbox: the token is a full Home Assistant credential, Home Assistant has no per-entity ACL, and agent shells can read `.env`. Use a dedicated non-admin Home Assistant user and token.
+
+```sh
+# Limit the tools to sensor reads and one switch
+pulumi config set --path 'hermes:homeassistant/allowlist[0]' sensor.*
+pulumi config set --path 'hermes:homeassistant/allowlist[1]' switch.example
+
+# Or hide sensitive entities while leaving the rest accessible
+pulumi config set --path 'hermes:homeassistant/denylist[0]' 'lock.*'
+```
+
+#### Event forwarding
+
+Off unless at least one watch filter is configured. Only the launch profile subscribes to `state_changed` events; named profiles keep the tools but not the adapter.
+
+```sh
+pulumi config set --path 'hermes:homeassistant/watchDomains[0]' alarm_control_panel
+pulumi config set --path 'hermes:homeassistant/watchEntities[0]' binary_sensor.front_door
+```
+
+- `homeassistant/deliver`: reply target (default: Home Assistant persistent notification)
+- `homeassistant/cooldownSeconds`: per-entity rate limit (default: 30)
+- `homeassistant/ignoreEntities`: excluded entities
+- `homeassistant/reportUnavailable`: forward `unavailable` / `unknown` events
+
+Every forwarded event starts a full agent turn, so watch low-noise safety and state entities. State changes only: for status exposed in an entity's attributes, create a template helper (for example a template binary sensor) and watch that helper with `watchEntities`.
 
 ### OpenAI-compatible API
 

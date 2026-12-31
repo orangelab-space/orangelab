@@ -55,6 +55,12 @@ the page to code blocks, bullets and tables:
 - A sentence earns its place only if it changes what the user does — a caveat, a
   prerequisite, a consequence. How the component works internally belongs in
   `stacks/<module>/spec/<app>.md`.
+- Keep paragraphs to at most 2–3 sentences. Avoid long prose; prefer bullet points
+  and sections.
+- List settings one per line in bullets or a code block so readers can scan the
+  full set and skip sections they do not need.
+- State security defaults and unsupported behavior plainly, including how to
+  restrict access and any workaround; do not bury them in implementation notes.
 - If a section needs more than two short paragraphs, convert it to bullets or move
   the detail to the spec and link it.
 - Don't narrate internals ("the connector is two artefacts…", "the script installs

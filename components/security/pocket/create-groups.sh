@@ -130,7 +130,9 @@ app_users() {
             --default-group \
         --group rustfs-users \
             --friendly-name "Users - Storage/RustFS" \
-            --claim rustfs_policies=readwrite
+            --claim rustfs_policies=readwrite \
+        --group home-assistant-users \
+            --friendly-name "Users - IoT/Home Assistant"
 }
 
 case "$section" in

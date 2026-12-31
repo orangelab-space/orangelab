@@ -270,6 +270,46 @@ config:
     # hermes:lnbits/invoiceKey: <invoice key>
     # hermes:lnbits/adminKey: <admin key>
     #
+    # Home Assistant plugin: smart-home tools for the launch profile and every
+    # profile in hermes:profiles; event forwarding is opt-in.
+    hermes:homeassistant/enabled: false
+    # Home Assistant base URL; defaults to the in-cluster proxy service (the
+    # direct hostNetwork service is not reachable across nodes). Public URL:
+    # https://home-assistant.orangelab.space/
+    hermes:homeassistant/url: http://home-assistant-proxy.home-assistant:8080
+    # Long-lived access token for a dedicated Home Assistant user; required
+    # when homeassistant/enabled is true. The token is a full HA credential and
+    # the filters below are a guardrail, not an ACL.
+    # hermes:homeassistant/token: <long-lived access token>
+    # Optional entity allowlist/denylist (YAML lists of entity_id prefixes or
+    # globs) applied to listing, reading and control together. Without either
+    # list the agent can read and control every entity the token can access;
+    # denylist wins.
+    # hermes:homeassistant/allowlist:
+    #     - sensor.*
+    #     - switch.example
+    # hermes:homeassistant/denylist:
+    #     - sensor.noisy_*
+    # Optional cap for ha_list_entities results.
+    # hermes:homeassistant/maxEntities: 200
+    #
+    # Event forwarding is disabled unless at least one of watchDomains or
+    # watchEntities is set, and only the launch profile runs the adapter (named
+    # profiles keep the tools). Each forwarded state change starts a full agent
+    # turn and replies become Home Assistant persistent notifications by default,
+    # so watch low-noise safety/state entities only. watch_all is not exposed.
+    # hermes:homeassistant/watchDomains:
+    #     - alarm_control_panel
+    # hermes:homeassistant/watchEntities:
+    #     - binary_sensor.front_door
+    # hermes:homeassistant/ignoreEntities:
+    #     - sensor.uptime
+    # hermes:homeassistant/cooldownSeconds: 30
+    # hermes:homeassistant/reportUnavailable: true
+    # Cross-platform delivery target for watched events (default homeassistant).
+    # hermes:homeassistant/deliver: homeassistant
+    # hermes:homeassistant/timezone: Europe/Warsaw
+    #
     # Additional profiles to create at pod start, as a YAML list. These profiles
     # also receive the enabled addons' SOUL fragments; profiles created in the
     # dashboard keep the stock persona and are not touched. To also expose a

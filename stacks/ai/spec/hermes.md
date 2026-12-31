@@ -5,14 +5,15 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 ## Addons
 
 - `addons/` holds one folder per optional capability (`buzz`, `cluster`,
-  `comfyui`, `forgejo`, `github`, `marmot`), each implementing `HermesAddon` in
-  `addon.ts`. An addon contributes only what the pod itself needs — binaries,
-  sidecars, RBAC, env, volumes — plus optional seed files; everything Hermes'
-  own setup, dashboard or CLI writes stays Hermes-owned.
+  `comfyui`, `forgejo`, `github`, `homeassistant`, `lnbits`, `marmot`), each
+  implementing `HermesAddon` in `addon.ts`. An addon contributes only what the
+  pod itself needs — binaries, sidecars, RBAC, env, volumes — plus optional seed
+  files; everything Hermes' own setup, dashboard or CLI writes stays
+  Hermes-owned.
 - The core (`hermes.ts`, `config.ts`, `hermes-init.ts`) never names an addon:
   `addons/index.ts` picks the enabled ones and `collectAddons` merges them.
-  `cluster` is always on; `github`, `forgejo`, `marmot` and `buzz` are opt-in
-  via `<name>/enabled`.
+  `cluster` is always on; `github`, `forgejo`, `homeassistant`, `lnbits`,
+  `marmot` and `buzz` are opt-in via `<name>/enabled`.
 - Each addon keeps its scripts beside its TypeScript, read with
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
@@ -147,6 +148,60 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   its multi-call `sprig` binary. That image runs as its own user, which cannot
   write the uid-10000 profile volume, so the init container runs as root
   (`runAsUser` on `InitContainerSpec`) and chowns the copy.
+
+## Home Assistant
+
+- `seed-homeassistant.sh` installs the official `homeassistant` plugin with
+  Hermes' plugin manager (`hermes plugins install homeassistant --yes-deps
+--enable`) as the runtime user, for the launch profile and every profile in
+  `hermes:profiles`. Hermes owns cloning, pinning, provenance, dependency
+  consent and updates; the repository carries no plugin source. The plugin is
+  reused on later starts once its `.hermes-catalog.json` and `plugin.yaml`
+  exist; a legacy manually copied directory without catalog provenance is
+  removed and reinstalled once. First install needs network access to the
+  plugin catalog/GitHub. The image already carries the plugin's `aiohttp`
+  dependency and its Hermes version requirement is `>=0.21.5`.
+- `homeassistant/enabled` requires `homeassistant/token` (secret) and defaults
+  `homeassistant/url` to `http://home-assistant-proxy.home-assistant:8080`
+  (the direct `home-assistant` Service targets a hostNetwork pod's node
+  Tailscale IP and is unreachable from pods on other nodes). The seeder rewrites
+  `plugins.enabled` for the launch profile and each named profile, and seeds
+  `homeassistant.env` plus the secret `homeassistant-token.env` (`HASS_TOKEN`)
+  into the launch `.env` (via `seed-files.sh`) and every named profile's `.env`.
+  Tools register only when `HASS_TOKEN` is in the profile's secret scope, so
+  named profiles keep the tools without borrowing pod env under multiplexing.
+- `seed-homeassistant.sh` writes only the plugin manager install and Hermes
+  config; the addon wrapper configures the official plugin's supported settings.
+  `allowlist`/`denylist` map to `HASS_ENTITY_ALLOWLIST` /
+  `HASS_ENTITY_DENYLIST` and constrain listing, reading and control together;
+  `denylist` always vetoes, and `maxEntities` maps to `HASS_MAX_ENTITIES`.
+  With neither list set the agent can list, read and control every entity the
+  token can access; there is no read-only or control-only switch upstream. When an entity list is
+  set, `ha_call_service` refuses indirect targets (`area_id`, `device_id`,
+  `floor_id`, `label_id`), `entity_id: all`, and calls naming no entity, except
+  `notify.*` and `persistent_notification.*`. `homeassistant.env` emits every
+  key even when empty so removing an option clears its stale `.env` value. These
+  filters are not a security boundary: the token is a full Home Assistant
+  credential, Home Assistant has no per-entity ACL, and tool shells can read
+  `.env`.
+- The addon returns a `platforms.homeassistant` block. With no watch filters it
+  is `{ enabled: false }`, written to both the launch profile and named profiles
+  on every start: without the explicit false, `HASS_TOKEN` in `.env` would
+  auto-enable the adapter through `env_enablement_fn` / `is_connected`. With
+  `watchDomains` or `watchEntities` set, the launch profile gets
+  `{ enabled: true, extra: ... }` with `url`, filters, `ignore_entities`,
+  `cooldown_seconds`, `report_unavailable`, `deliver` and `timezone`; named
+  profiles stay explicitly disabled, because each secondary adapter would
+  subscribe to the same WebSocket and process every event again. `watch_all` is
+  deliberately not exposed.
+- The upstream adapter watches `state_changed` events and ignores
+  attribute-only changes (except climate setpoints). It has no configurable
+  attribute-only watch; status kept in attributes needs a derived Home Assistant
+  helper entity (for example a template binary sensor) watched via
+  `watchEntities`. Every forwarded event becomes a gateway `MessageEvent` and
+  starts an LLM turn; the adapter's filters and cooldown only decide what wakes
+  the agent. Replies are Home Assistant persistent notifications by default;
+  `deliver` can route to another platform. Watch low-noise entities.
 
 ## LNbits wallet
 

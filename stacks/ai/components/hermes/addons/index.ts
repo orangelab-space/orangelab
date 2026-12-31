@@ -6,6 +6,7 @@ import { ClusterAccess } from './cluster/cluster';
 import { ComfyUi } from './comfyui/comfyui';
 import { Forgejo } from './forgejo/forgejo';
 import { Github } from './github/github';
+import { Homeassistant } from './homeassistant/homeassistant';
 import { Lnbits } from './lnbits/lnbits';
 import { Marmot } from './marmot/marmot';
 
@@ -26,6 +27,9 @@ export function buildAddons(ctx: AddonContext, args: AddonArgs): HermesAddon[] {
             : []),
         ...(config.requireBoolean(ctx.appName, 'forgejo/enabled')
             ? [new Forgejo(ctx)]
+            : []),
+        ...(config.requireBoolean(ctx.appName, 'homeassistant/enabled')
+            ? [new Homeassistant(ctx)]
             : []),
         ...(config.requireBoolean(ctx.appName, 'lnbits/enabled')
             ? [new Lnbits(ctx)]
