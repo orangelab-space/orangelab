@@ -35,7 +35,7 @@ export class Forgejo implements HermesAddon {
         return [
             {
                 name: 'seed-script',
-                image: 'alpine:3.24',
+                image: config.require('orangelab', 'alpine/image'),
                 command: ['sh', `${this.volumePath}/seed-forgejo.sh`],
                 env: {
                     ADDON_PATH: this.volumePath,

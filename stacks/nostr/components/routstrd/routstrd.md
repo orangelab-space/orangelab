@@ -134,7 +134,7 @@ pulumi up
 - `auth/allowedAdmins` (YAML list of npubs/hex) grants admin role and wallet operations; the daemon's own npub is always seeded as admin for the pod CLI.
 - Inference clients need an API key (`Bearer sk-...` or `x-api-key`); management endpoints use NIP-98 from registered npubs.
 - Unset `auth` = no proxy; `network/public` is rejected and inference has no auth.
-- `routstrd:auth/image` defaults to the Cloudron-packaged `routstrd-auth` v0.2.3 image.
+- `routstrd:auth/image` defaults to the Cloudron-packaged `routstrd-auth` image.
 
 After enabling auth, create a client key for agentgateway and store it:
 
@@ -174,7 +174,7 @@ pulumi up
 ### Version
 
 ```sh
-pulumi config set routstrd:version 0.6.3
+pulumi config set routstrd:version <version>
 pulumi up
 ```
 

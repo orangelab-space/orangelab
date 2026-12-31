@@ -121,7 +121,7 @@ else their role from the Users page.
 
 | Key                      | Description                                                            |
 | ------------------------ | ---------------------------------------------------------------------- |
-| `headplane:image`        | Headplane version, default `ghcr.io/tale/headplane:0.8.3`              |
+| `headplane:image`        | Headplane image, default `ghcr.io/tale/headplane`                      |
 | `headplane:hostname`     | Subdomain for this UI, default `headplane`                             |
 | `headplane:storageSize`  | Volume for Headplane's own SQLite (users, sessions, linked identities) |
 | `headplane:auth`         | Sign in with Pocket ID. Unset = API-key login only                     |

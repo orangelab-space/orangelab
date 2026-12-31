@@ -1,4 +1,4 @@
-import { InitContainerSpec } from '@orangelab/pulumi';
+import { config, InitContainerSpec } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 
 export interface HermesInitArgs {
@@ -29,7 +29,7 @@ export class HermesInit {
         const { dataPath, recreateConfig, runtimeUserId, seedPath } = this.args;
         return {
             name: 'core-seed-files',
-            image: 'alpine:3.24',
+            image: config.require('orangelab', 'alpine/image'),
             command: ['sh', `${seedPath}/seed-files.sh`],
             env: {
                 DATA_PATH: dataPath,

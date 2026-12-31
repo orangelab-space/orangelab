@@ -11,6 +11,9 @@ config:
     # orangelab:routingProvider: tailscale | traefik
     # orangelab:coreStackRef: <organization/project/stack>
     cloudnative-pg:enabled: false
+    # Global Alpine image - routstrd can override with routstrd:image
+    # Releases: https://alpinelinux.org/releases/
+    orangelab:alpine/image: docker.io/alpine:3.25
     # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 
@@ -42,7 +45,6 @@ config:
 
     routstrd:enabled: false
     routstrd:hostname: routstrd
-    routstrd:image: docker.io/alpine:3.24
     # Releases: https://github.com/Routstr/routstrd/releases
     routstrd:version: 0.6.3
     routstrd:storageSize: 1Gi

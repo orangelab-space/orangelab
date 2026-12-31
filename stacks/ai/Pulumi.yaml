@@ -10,6 +10,8 @@ config:
     # Required shared defaults (duplicated from root Pulumi.yaml)
     # orangelab:routingProvider: tailscale | traefik
     # orangelab:coreStackRef: <organization/project/stack>
+    # Releases: https://alpinelinux.org/releases/
+    orangelab:alpine/image: docker.io/alpine:3.25
     prometheus:enabled: false
     prometheus:enableComponentMonitoring: false
     cloudnative-pg:enabled: false

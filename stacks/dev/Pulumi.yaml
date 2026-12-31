@@ -10,6 +10,8 @@ config:
     # Required: tailscale | traefik
     # orangelab:routingProvider: traefik
 
+    # Releases: https://alpinelinux.org/releases/
+    orangelab:alpine/image: docker.io/alpine:3.25
     # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 

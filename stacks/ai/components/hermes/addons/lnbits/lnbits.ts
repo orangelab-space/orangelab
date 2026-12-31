@@ -29,7 +29,7 @@ export class Lnbits implements HermesAddon {
         return [
             {
                 name: 'seed-skill',
-                image: 'alpine:3.24',
+                image: config.require('orangelab', 'alpine/image'),
                 command: ['sh', `${this.volumePath}/seed-skill.sh`],
                 env: {
                     ADDON_PATH: this.volumePath,

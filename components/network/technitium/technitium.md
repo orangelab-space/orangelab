@@ -153,7 +153,7 @@ Cloudflare's hidden resolver is experimental and adds latency.
 The Tor image defaults to `orangelab:tor/image`; override it for this app with:
 
 ```sh
-pulumi config set technitium:tor/image docker.io/dockurr/tor:0.4.9.18
+pulumi config set technitium:tor/image docker.io/dockurr/tor:<version>
 ```
 
 Check the Tor client with:

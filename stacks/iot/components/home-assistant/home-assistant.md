@@ -48,7 +48,7 @@ integration from a local mirror instead of GitHub:
 ```sh
 # The mirror must serve the release asset at /releases/download/<version>/hass-oidc-auth.zip
 pulumi config set home-assistant:oidcRepo https://forgejo.<domain>/<owner>/hass-oidc-auth
-pulumi config set home-assistant:oidcVersion v1.4.0
+pulumi config set home-assistant:oidcVersion <version>
 pulumi up
 ```
 

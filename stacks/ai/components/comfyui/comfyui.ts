@@ -68,7 +68,7 @@ export class ComfyUI extends pulumi.ComponentResource {
         return [
             {
                 name: 'prepare-storage',
-                image: 'alpine:3.24',
+                image: config.require('orangelab', 'alpine/image'),
                 command: ['sh', '-c', this.getInitScript(this.model?.files ?? [])],
             },
         ];

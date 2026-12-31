@@ -28,7 +28,7 @@ pulumi config set ollama:version ""
 
 # Override appVersion when new Ollama released but Helm chart not yet updated.
 # Recommended when using AMD to allow GPU sharing (required to determine image tag)
-pulumi config set ollama:appVersion 0.13.1
+pulumi config set ollama:appVersion <version>
 
 # (Optional, AMD only) override GFX version for RDNA1/2 cards (e.g. 10.3.0)
 pulumi config set ollama:HSA_OVERRIDE_GFX_VERSION "10.3.0"

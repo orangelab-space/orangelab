@@ -41,6 +41,9 @@ config:
     orangelab:storageClass: longhorn
     orangelab:postgres/storageClass: longhorn
     orangelab:mariadb/storageClass: longhorn
+    # Global Alpine image - used by init and helper containers in the module stacks
+    # Releases: https://alpinelinux.org/releases/
+    orangelab:alpine/image: docker.io/alpine:3.25
     # Global Redis image - apps can override with <app>:redis/image
     # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
@@ -139,7 +142,7 @@ config:
     # Requires headscale:enabled. Create the API key first with
     # components/network/headplane/headscale-apikey.sh
     headplane:enabled: false
-    headplane:image: ghcr.io/tale/headplane:0.8.3
+    headplane:image: ghcr.io/tale/headplane:0.8.4
     headplane:hostname: headplane
     headplane:storageSize: 1Gi
     # Sign in with Pocket ID. Roles come from a group custom claim

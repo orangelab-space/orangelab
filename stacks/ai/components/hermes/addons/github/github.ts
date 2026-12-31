@@ -51,7 +51,7 @@ export class Github implements HermesAddon {
         const { appName, dataPath, runtimeUserId } = this.ctx;
         return {
             name: 'install-gh',
-            image: 'alpine:3.24',
+            image: config.require('orangelab', 'alpine/image'),
             command: ['sh', `${this.volumePath}/install-gh.sh`],
             env: {
                 DATA_PATH: dataPath,

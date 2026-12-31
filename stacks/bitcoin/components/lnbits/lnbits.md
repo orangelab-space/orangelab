@@ -98,7 +98,7 @@ users get an LNbits account on first sign-in only when
 
 ```sh
 # (Optional)
-pulumi config set lnbits:image lnbits/lnbits:v1.7.1
+pulumi config set lnbits:image lnbits/lnbits:<version>
 pulumi config set lnbits:storageSize 1Gi
 
 # (Optional) Keep AUTH_SECRET_KEY stable across restores and redeploys

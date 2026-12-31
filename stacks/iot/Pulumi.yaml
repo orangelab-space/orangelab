@@ -9,6 +9,8 @@ description: OrangeLab IoT Stack
 config:
     # Required shared defaults (duplicated from root Pulumi.yaml)
     # orangelab:routingProvider: tailscale | traefik
+    # Releases: https://alpinelinux.org/releases/
+    orangelab:alpine/image: docker.io/alpine:3.25
     # longhorn:backupAllVolumes: false # read from the core stack by default
 
     ### IoT ###

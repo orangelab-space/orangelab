@@ -9,7 +9,7 @@
     },
     "dependencies": {
         "@orangelab/pulumi": "*",
-        "@pulumi/pulumi": "3.281.0",
+        "@pulumi/pulumi": "3.283.0",
         "argon2": "0.45.3"
     }
 }

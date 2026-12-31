@@ -10,6 +10,6 @@
     "dependencies": {
         "@orangelab/pulumi": "*",
         "@pulumi/kubernetes": "4.35.2",
-        "@pulumi/pulumi": "3.281.0"
+        "@pulumi/pulumi": "3.283.0"
     }
 }

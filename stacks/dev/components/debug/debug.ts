@@ -58,7 +58,7 @@ export class Debug extends pulumi.ComponentResource {
 
     private createDeployment() {
         this.app.addDeployment({
-            image: 'alpine',
+            image: config.require('orangelab', 'alpine/image'),
             commandArgs: ['sleep', '3600'],
             volumeMounts: [
                 this.fromVolume ? { name: 'debug', mountPath: '/data' } : undefined,

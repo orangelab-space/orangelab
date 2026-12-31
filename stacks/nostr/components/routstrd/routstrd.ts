@@ -30,6 +30,7 @@ const HTTP_HEALTH_CHECK = {
  */
 export class Routstrd extends pulumi.ComponentResource {
     public readonly app: Application;
+    private readonly image: string;
 
     constructor(
         private name: string,
@@ -37,6 +38,8 @@ export class Routstrd extends pulumi.ComponentResource {
     ) {
         super('orangelab:nostr:Routstrd', name, {}, opts);
 
+        this.image =
+            config.get(name, 'image') ?? config.require('orangelab', 'alpine/image');
         const authMode = this.requireAuthMode();
         if (config.getBoolean(name, 'network/public') && !authMode) {
             throw new Error(
@@ -72,7 +75,7 @@ export class Routstrd extends pulumi.ComponentResource {
     ): InitContainerSpec {
         return {
             name: 'install',
-            image: config.require(this.name, 'image'),
+            image: this.image,
             command: ['sh', '/init/install-routstrd.sh'],
             env: {
                 DATA_PATH: '/data',
@@ -118,6 +121,7 @@ export class Routstrd extends pulumi.ComponentResource {
 
     private addDirectDeployment(initContainers: InitContainerSpec[]) {
         this.app.addDeployment({
+            image: this.image,
             command: ['sh', '/init/start-daemon.sh'],
             ports: [{ name: 'http', port: 8008 }],
             volumeMounts: [
@@ -157,7 +161,7 @@ export class Routstrd extends pulumi.ComponentResource {
     private daemonSidecar(): SidecarSpec {
         return {
             name: 'daemon',
-            image: config.require(this.name, 'image'),
+            image: this.image,
             command: ['sh', '/init/start-daemon.sh'],
             env: this.daemonEnv('127.0.0.1', 8009),
             volumeMounts: [

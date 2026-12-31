@@ -100,7 +100,7 @@ export class Marmot implements HermesAddon {
         return [
             {
                 name: 'install',
-                image: 'alpine:3.24',
+                image: config.require('orangelab', 'alpine/image'),
                 command: ['sh', `${this.scriptsPath}/install-marmot-agent.sh`],
                 env: {
                     DATA_PATH: dataPath,

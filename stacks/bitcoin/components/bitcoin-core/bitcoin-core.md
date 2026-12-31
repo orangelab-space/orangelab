@@ -13,7 +13,7 @@ Bitcoin Core is the reference implementation of the Bitcoin protocol. The node u
 pulumi config set bitcoin-core:enabled true
 
 # (Recommended) Lock version
-pulumi config set bitcoin-core:image ruimarinho/bitcoin-core:32.1
+pulumi config set bitcoin-core:image ruimarinho/bitcoin-core:<version>
 
 # Optional configuration
 pulumi config set bitcoin-core:commandArgs "-datadir=/data -maxuploadtarget=500"
@@ -151,9 +151,9 @@ The sidecar uses `orangelab:tor/image` from `Pulumi.yaml`. Override it for the
 stack, or per node:
 
 ```sh
-pulumi config set orangelab:tor/image docker.io/dockurr/tor:0.4.9.18
+pulumi config set orangelab:tor/image docker.io/dockurr/tor:<version>
 # or
-pulumi config set bitcoin-core:tor/image docker.io/dockurr/tor:0.4.9.18
+pulumi config set bitcoin-core:tor/image docker.io/dockurr/tor:<version>
 ```
 
 ### I2P image
@@ -162,9 +162,9 @@ The sidecar uses `orangelab:i2p/image` from `Pulumi.yaml`. Override it for the
 stack, or per node:
 
 ```sh
-pulumi config set orangelab:i2p/image docker.io/purplei2p/i2pd:release-3.0.0.1
+pulumi config set orangelab:i2p/image docker.io/purplei2p/i2pd:release-<version>
 # or
-pulumi config set bitcoin-core:i2p/image docker.io/purplei2p/i2pd:release-3.0.0.1
+pulumi config set bitcoin-core:i2p/image docker.io/purplei2p/i2pd:release-<version>
 ```
 
 ## Custom images
@@ -184,5 +184,5 @@ image uses a different user, set `runAsUser` and `volumeOwnerUserId` to that UID
 
 ```sh
 # set custom image location
-pulumi config set bitcoin-core:image bitcoin/bitcoin:32.1
+pulumi config set bitcoin-core:image bitcoin/bitcoin:<version>
 ```

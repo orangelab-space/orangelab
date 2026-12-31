@@ -235,7 +235,7 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
         const { appName, dataPath, runtimeUserId } = this.ctx;
         return {
             name: 'install-kubectl',
-            image: 'alpine:3.24',
+            image: config.require('orangelab', 'alpine/image'),
             command: ['sh', `${this.volumePath}/install-kubectl.sh`],
             env: {
                 DATA_PATH: dataPath,
