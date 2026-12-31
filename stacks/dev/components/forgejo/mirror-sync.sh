@@ -86,12 +86,37 @@ fi
 GIT_ASKPASS="$workdir/askpass-target.sh" git -C "$repo" fetch --quiet --prune \
     target '+refs/heads/*:refs/heads/target/*'
 
+# `default` stands for the source's default branch, so the list does not have to
+# change when that does. A branch the other direction owns is never pushed back.
+resolved=
+for branch in $(printf '%s' "$BRANCHES" | tr ',' ' '); do
+    if [ "$branch" = default ]; then
+        head=$(GIT_ASKPASS="$workdir/askpass-source.sh" \
+            git -C "$repo" ls-remote --symref source HEAD)
+        branch=$(printf '%s\n' "$head" | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p')
+        [ -n "$branch" ] || {
+            printf 'MISSING default: source does not name a default branch\n' >&2
+            exit 1
+        }
+        case ",${EXCLUDED_BRANCHES:-}," in
+        *",$branch,"*)
+            printf 'SKIP %s: the default branch belongs to the target\n' "$branch"
+            continue
+            ;;
+        esac
+    fi
+    case " $resolved " in
+    *" $branch "*) ;;
+    *) resolved="$resolved $branch" ;;
+    esac
+done
+
 short() {
     printf '%.7s' "$1"
 }
 
 failed=0
-for branch in $(printf '%s' "$BRANCHES" | tr ',' ' '); do
+for branch in $resolved; do
     source_ref="refs/heads/source/$branch"
     target_ref="refs/heads/target/$branch"
 

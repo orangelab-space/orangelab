@@ -42,32 +42,29 @@ config:
     #   secure: <SMTP_PASSWORD>
     forgejo:smtp/port: 587
     forgejo:smtp/secure: starttls
-    # Keep two copies of a repository in step with each other: a pull direction
-    # that fast-forwards the upstream's branches into the local copy, and an
-    # optional push direction that sends Forgejo's own branches back out.
-    # Fast-forward only; a diverged branch fails the job instead of overwriting.
-    # `enabled: false` creates no job at all - no CronJob, no ConfigMap, no Secret.
+    # Keep repositories in step with a copy on another forge. Fast-forward only;
+    # false creates no resources.
     forgejo:mirrorSync/enabled: false
-    # The repository both directions work on, as owner/name - the local copy.
-    # forgejo:mirrorSync/repository: example/project
-    # Write access on this Forgejo instance: how the fetched branches get in.
+    # Required when enabled. One entry per repository, each with its own job.
+    # `pull` names branches the remote owns, `push` the ones Forgejo owns;
+    # separate several with commas.
+    # forgejo:mirrorSync/repositories:
+    #   value:
+    #     project:
+    #       local: example/project
+    #       remote: https://github.com/example/project.git
+    #       pull: main
+    #       push: default
+    #
+    # Required when enabled. Forgejo token with write access to every `local`.
     # forgejo:mirrorSync/token:
     #   secure: <FORGEJO_TOKEN>
-    # The pull direction: the remote to copy from.
-    # forgejo:mirrorSync/pullUrl: https://github.com/example/project.git
-    # Only for a private upstream; a public one is fetched anonymously.
-    # forgejo:mirrorSync/pullToken:
-    #   secure: <UPSTREAM_TOKEN>
-    forgejo:mirrorSync/pullBranches: main
-    # The push direction: the remote to push Forgejo's own branches to, once the
-    # pull has finished. No pushUrl, and this direction is ignored completely -
-    # no stage, no credential, no settings file.
-    # forgejo:mirrorSync/pushUrl: https://github.com/example/project.git
-    # The branches Forgejo owns - required with pushUrl, and set per repository.
-    # forgejo:mirrorSync/pushBranches: develop
-    # Write access on that remote.
-    # forgejo:mirrorSync/pushToken:
+    #
+    # Required for push, and for pulling from a private remote. Override it for
+    # one repository with mirrorSync/<name>/remoteToken.
+    # forgejo:mirrorSync/remoteToken:
     #   secure: <REMOTE_TOKEN>
+    #
     # Once a day at 09:00 UTC.
     forgejo:mirrorSync/schedule: '0 9 * * *'
     # Releases: https://hub.docker.com/r/alpine/git/tags

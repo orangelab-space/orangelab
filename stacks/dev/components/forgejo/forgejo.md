@@ -115,87 +115,58 @@ Add your public keys under **Settings → SSH / GPG keys** to push and pull over
 
 ## Mirroring between two forges
 
-A repository can stay where it is on another forge and still be worked on here.
-The `mirrorSync` job keeps the two copies in step on a schedule, pulling the
-upstream's branches and — optionally — pushing Forgejo's own back out, which is
-what lets an upstream keep accepting pull requests on one branch while
-development happens here.
-
-Nothing exists until the feature is switched on: `mirrorSync/enabled` defaults to
-`false`, and while it is false the deployment creates no CronJob, no ConfigMap
-and no Secret. There is no job to trigger, pause or clean up.
-
-### The repository
-
-Both directions work on the same local copy, named once, with the token that may
-write to it:
+Repositories can be kept in step with a copy on another forge. For each one, the
+remote owns some branches and Forgejo owns others: a daily job pulls the remote's
+branches in, then pushes Forgejo's own back out. That lets a public repository
+keep accepting pull requests on `main` while development happens here.
 
 ```sh
 pulumi config set forgejo:mirrorSync/enabled true
-pulumi config set forgejo:mirrorSync/repository example/project
-pulumi config set forgejo:mirrorSync/token <token> --secret
+pulumi config set forgejo:mirrorSync/token <forgejo-token> --secret
+
+pulumi config set --path 'forgejo:mirrorSync/repositories.project.local' example/project
+pulumi config set --path 'forgejo:mirrorSync/repositories.project.remote' https://github.com/example/project.git
+pulumi config set --path 'forgejo:mirrorSync/repositories.project.pull' main
+pulumi config set --path 'forgejo:mirrorSync/repositories.project.push' default
+pulumi config set forgejo:mirrorSync/remoteToken <remote-token> --secret
 ```
 
-- `repository` - the repository on this Forgejo instance, as `owner/name`.
-- `token` - a Forgejo token with `write:repository` on `repository`, which is how
-  pulled branches land in the local copy. Mint it in **Settings → Applications**
-  for an account that can already write to the repository.
+- `token` - a Forgejo token with `write:repository`, from an account that can
+  write to every `local` repository. Mint it in **Settings → Applications**.
+- `repositories.<name>` - one entry per repository. `<name>` is lowercase letters,
+  digits or `-`, and names its CronJob, `forgejo-mirror-<name>`.
+    - `local` - the repository on this instance, as `owner/name`.
+    - `remote` - the https URL of the other copy.
+    - `pull` - branches the remote owns.
+    - `push` - branches Forgejo owns. `default` follows the repository's default
+      branch in Forgejo, so the setting does not change with every release branch.
+- `remoteToken` - a token for the remotes, shared by every repository. Required for
+  `push`, where it needs write access; otherwise only for a private remote.
+- `<name>/remoteToken` - (optional) replaces `remoteToken` for one repository. Set it
+  for a remote on a different host, so the shared token is not offered to that host.
 
-Everything else belongs to one direction and names the remote for that direction.
-`schedule` (`0 9 * * *`, daily 09:00 UTC) and `image` have working defaults in
-the stack's `Pulumi.yaml` and only need setting to change them.
+`pull` and `push` take one branch or several separated by commas. Each is optional, but a branch cannot be in both. When `default`
+resolves to a branch in `pull`, it is skipped.
 
-### Pulling the upstream's branches
+Run a job without waiting for the schedule (`mirrorSync/schedule`, 09:00 UTC):
 
 ```sh
-pulumi config set forgejo:mirrorSync/pullUrl https://github.com/example/project.git
+kubectl -n forgejo create job --from=cronjob/forgejo-mirror-project mirror-project-manual
+kubectl -n forgejo logs job/mirror-project-manual --all-containers
 ```
 
-- `pullUrl` - the remote to copy from. Fetched anonymously, so a public upstream
-  needs no credential.
-- `pullToken` - (optional) a token on that remote, only for a _private_ upstream.
-- `pullBranches` (default `main`) - the branches the upstream owns,
-  comma-separated. Branches you develop in Forgejo travel the other way; listing
-  them here would fight that direction.
+The sync never forces. A branch that moved on both sides is reported as `DIVERGED`,
+left untouched, and fails the job so that someone reconciles it. A failed pull also
+stops that repository's push; other repositories are unaffected.
 
-The job is fast-forward only. If a branch has moved on both sides it prints
-`DIVERGED`, leaves the local branch untouched and exits non-zero, so the failed
-job is the signal that a human has to reconcile — it will never discard commits
-that exist only in Forgejo or only upstream. Runs do not overlap
-(`concurrencyPolicy: Forbid`), so a slow run cannot race the next one.
+Prefer this over Forgejo's own push mirror, which copies every ref with
+`git push --mirror` and deletes remote branches its filter excludes.
 
-### Pushing the other way
+### Upgrading from 0.9
 
-Forgejo's own branches can be pushed back out to a remote, which is what keeps a
-public repository current while development happens here. The `push*` keys add a
-second stage to the same job, running after the pull has finished:
-
-```sh
-pulumi config set forgejo:mirrorSync/pushUrl https://github.com/example/project.git
-pulumi config set forgejo:mirrorSync/pushBranches develop
-pulumi config set forgejo:mirrorSync/pushToken <token> --secret
-```
-
-- `pushUrl` - the remote to push to, and the switch for the whole direction:
-  left unset, the push part of the sync is ignored — no stage, no credential, no
-  settings file — and the other two `push` keys are never read.
-- `pushBranches` - the branches Forgejo owns, comma-separated. Required
-  alongside `pushUrl`, with no default: which branches a repository develops in
-  Forgejo is that repository's decision, not the component's.
-- `pushToken` - a token on that remote that may write to the repository.
-
-The push names an explicit refspec and never forces: a branch it was not asked
-about is untouched, and a branch that is ahead on the remote is reported as
-`DIVERGED` instead of being rewound. A forge-side push mirror copies every ref
-instead (`git push --mirror`) and so deletes whatever its branch filter
-excludes, which on a repository whose default branch is filtered out is a delete
-request on every run.
-
-If you would rather drive the same copy from outside the cluster, the script the
-job runs is `components/forgejo/mirror-sync.sh`: give it a settings file with
-`SOURCE_URL`, `TARGET_URL` and `BRANCHES`, and `TARGET_TOKEN` in the environment
-(plus `SOURCE_TOKEN` when the source needs one), and it prints one line per
-branch.
+`repository`, `pullUrl`, `pullBranches`, `pushUrl` and `pushBranches` moved into
+`repositories`, and `pullToken`/`pushToken` became `remoteToken`. Remove the
+old keys with `pulumi config rm`; `token`, `schedule` and `image` are unchanged.
 
 ## Admin access
 
