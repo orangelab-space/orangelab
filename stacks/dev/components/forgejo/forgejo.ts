@@ -23,6 +23,8 @@ const smtpProtocol: Record<SmtpSecurity, string> = {
 
 export class Forgejo extends pulumi.ComponentResource {
     public readonly app: Application;
+    /** In-cluster address of the HTTP service, unset with `storageOnly`. */
+    public readonly clusterUrl?: pulumi.Output<string>;
 
     private readonly adminSecret?: kubernetes.core.v1.Secret;
     private readonly oidcSecret?: kubernetes.core.v1.Secret;
@@ -63,6 +65,8 @@ export class Forgejo extends pulumi.ComponentResource {
         this.dbSecret = dbConfig ? this.createDbSecret(dbConfig.password) : undefined;
 
         this.createHelmChart({ httpEndpointInfo, redisConfig, dbConfig, auth, smtp });
+        const [release] = this.app.helmReleases;
+        this.clusterUrl = pulumi.interpolate`http://${release.status.name}-http.${this.app.metadata.namespace}:3000`;
 
         this.app.network.addEndpoint(this.appName, httpEndpointInfo.url);
         this.app.network.addEndpoint(

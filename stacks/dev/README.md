@@ -8,6 +8,7 @@ Development and debugging utilities.
 
 - [Debug](./components/debug/debug.md) - (Experimental) Debug pod for inspecting existing Longhorn volumes or exporting data.
 - [Forgejo](./components/forgejo/forgejo.md) — Self-hosted lightweight software forge (Git hosting, issues, Actions).
+- [Forgejo Runner](./components/forgejo-runner/forgejo-runner.md) — Runs Forgejo Actions jobs and builds images.
 
 ## Configure Applications
 

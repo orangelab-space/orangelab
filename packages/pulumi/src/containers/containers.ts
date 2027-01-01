@@ -175,10 +175,7 @@ export class Containers {
             imagePullPolicy: config.getImagePullPolicy(this.appName),
             name: sidecar.name,
             resources: sidecar.resources,
-            securityContext: this.createSidecarSecurityContext(
-                sidecar.runAsUser,
-                sidecar.runAsGroup,
-            ),
+            securityContext: this.createSidecarSecurityContext(sidecar),
             volumeMounts: this.createVolumeMounts(sidecar.volumeMounts),
         };
     }
@@ -214,10 +211,12 @@ export class Containers {
     }
 
     /** Sidecars run beside the app, so they start from the same hardened profile. */
-    private createSidecarSecurityContext(
-        runAsUser?: number,
-        runAsGroup?: number,
-    ): kubernetes.types.input.core.v1.SecurityContext | undefined {
+    private createSidecarSecurityContext({
+        privileged,
+        runAsGroup,
+        runAsUser,
+    }: SidecarSpec): kubernetes.types.input.core.v1.SecurityContext | undefined {
+        if (privileged) return { privileged: true };
         return {
             ...this.createContainerSecurityContext(runAsUser),
             ...(runAsUser === undefined ? {} : { runAsGroup: runAsGroup ?? runAsUser }),

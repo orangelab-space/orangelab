@@ -169,6 +169,7 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 
 - [`debug`](./stacks/dev/components/debug/debug.md) - (Experimental) Troubleshooting utilities and volume access tools
 - [`forgejo`](./stacks/dev/components/forgejo/forgejo.md) - Self-hosted GitHub alternative
+- [`forgejo-runner`](./stacks/dev/components/forgejo-runner/forgejo-runner.md) - Runs Forgejo Actions jobs and builds images
 
 [Hardware](./stacks/hardware/README.md):
 

@@ -93,6 +93,8 @@ export interface ContainerResources {
     requests?: {
         cpu?: string;
         memory?: string;
+        /** Free disk space a node needs before the pod is scheduled there. */
+        'ephemeral-storage'?: string;
     };
 }
 
@@ -199,6 +201,8 @@ export interface SidecarSpec {
     resources?: ContainerResources;
     runAsUser?: number;
     runAsGroup?: number;
+    /** Full access to the node. Only for helpers that cannot work without it. */
+    privileged?: boolean;
     /**
      * Startup and liveness probes for the sidecar. No readiness probe is added:
      * pod readiness stays with the main container, so a helper that is briefly

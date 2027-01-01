@@ -78,3 +78,21 @@ config:
     # forgejo:auth/providerName: SSO
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     forgejo:auth/allowedGroups: admin,forgejo-users,forgejo-admin
+
+    forgejo-runner:enabled: false
+    # Required. Shown once when you create the runner in Forgejo.
+    # forgejo-runner:uuid: <uuid>
+    # forgejo-runner:token:
+    #   secure: <TOKEN>
+    #
+    # What workflows put in `runs-on`.
+    forgejo-runner:labels:
+        value: [self-hosted]
+    # Jobs run in this image unless the workflow sets `container:`.
+    forgejo-runner:job/image: ghcr.io/catthehacker/ubuntu:act-24.04
+    # Disk space for images and jobs. The pod only starts on a node that has this much.
+    forgejo-runner:storageLimit: 20Gi
+    # Releases: https://code.forgejo.org/forgejo/runner/releases
+    forgejo-runner:image: data.forgejo.org/forgejo/runner:13.3.0
+    # Releases: https://hub.docker.com/_/docker/tags
+    forgejo-runner:docker/image: docker.io/docker:29-dind
