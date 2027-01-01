@@ -3,7 +3,8 @@
 # Create or verify a RustFS bucket, user and policy.
 #
 # The policy lets the user manage the bucket (s3:* on the bucket and its
-# objects). Existing resources are left alone, so the script is safe to re-run.
+# objects), or only read it with --read-only. Existing resources are left alone,
+# so the script is safe to re-run.
 # Run it with an rc alias that has root/admin credentials.
 #
 # Examples:
@@ -29,6 +30,7 @@ Options:
   --policy <name>     Policy name (default: <user>-policy)
   --password <value>  Password when creating or adopting a user
   --output <file>     Credentials file (default: ~/.config/rustfs/<user>.env)
+  --read-only         Let the user list and read the bucket, not change it
   --check             Verify only; make no changes
   -h, --help          Show this help
 
@@ -45,6 +47,7 @@ policy=''
 password=''
 output=''
 check_only=false
+actions='"s3:*"'
 
 while (($# > 0)); do
     case "$1" in
@@ -63,6 +66,10 @@ while (($# > 0)); do
                 --output) output="$2" ;;
             esac
             shift 2
+            ;;
+        --read-only)
+            actions='"s3:GetBucketLocation", "s3:GetObject", "s3:ListBucket"'
+            shift
             ;;
         --check)
             check_only=true
@@ -206,7 +213,7 @@ else
     "Statement": [
         {
             "Effect": "Allow",
-            "Action": ["s3:*"],
+            "Action": [${actions}],
             "Resource": [
                 "arn:aws:s3:::${bucket}",
                 "arn:aws:s3:::${bucket}/*"

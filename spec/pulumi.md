@@ -316,8 +316,9 @@ rc alias set rustfs https://s3.<domain> <root-user> <root-password>
 ./scripts/rustfs-provision.sh --user pulumi --bucket pulumi-state \
   --output ~/.config/pulumi/state.env
 
-# For the current shell; add the same source line to ~/.bashrc.d/pulumi
-. ~/.config/pulumi/state.env
+# For the current shell; add the same line to ~/.bashrc.d/pulumi.
+# Pulumi needs the variables exported, which the file itself does not do.
+set -a; . ~/.config/pulumi/state.env; set +a
 
 pulumi login 's3://pulumi-state?endpoint=s3.<domain>&s3ForcePathStyle=true&region=us-east-1'
 ```
@@ -326,6 +327,22 @@ The script creates bucket `pulumi-state`, user `pulumi` and policy
 `pulumi-policy`. The env file is a secret: keep it out of the repo, back it up
 in your password manager, and do not commit it. The CLI creates the `.pulumi/`
 prefix on first use; stacks, history and locks live under it.
+
+`pulumi preview` only reads the state, so a job that runs previews can use a second
+user that cannot change it. `pulumi up` then fails with `AccessDenied`:
+
+```sh
+./scripts/rustfs-provision.sh --user pulumi-preview --bucket pulumi-state \
+  --read-only --output ~/.config/pulumi/state-preview.env
+```
+
+`pulumi login` applies to every repository on the machine. Keep stacks that create the
+machines the cluster runs on out of RustFS, because rebuilding those machines would need
+state stored on them. Name their backend explicitly:
+
+```sh
+PULUMI_BACKEND_URL=file://~/pulumi-state pulumi preview
+```
 
 ### Chicken-and-egg
 
@@ -382,13 +399,14 @@ Requirements: Pulumi CLI v3.254.0 or newer, the source backend still reachable
 one. The target project name comes from `Pulumi.yaml` in the current directory,
 so run each command from that stack's directory.
 
-1. Freeze changes: nobody else runs `pulumi up` during the move.
+1. Deploy what is pending, until `pulumi preview` shows no changes in any stack. Then
+   nobody runs `pulumi up` until the move is done.
 2. Export every stack as insurance (see [Backups](#backups)).
 3. Log into the target backend.
 4. Migrate the core stack, then each module stack.
 5. Update `orangelab:coreStackRef` in every module stack, if the organization
    changed (Cloud ↔ DIY).
-6. Verify.
+6. Verify that previews still show no changes.
 
 ```sh
 export SOURCE=https://api.pulumi.com   # or file://~/pulumi-state, or s3://...
@@ -397,16 +415,13 @@ export PULUMI_CONFIG_PASSPHRASE_FILE=~/.config/pulumi/passphrase
 mkdir -p ~/pulumi-state
 pulumi login file://~/pulumi-state   # or: pulumi login --local
 
-# Core stack, from the repository root
-pulumi stack migrate "$SOURCE" lab --secrets-provider passphrase
-
-# Each module stack, from its directory
-cd stacks/ai && pulumi stack migrate "$SOURCE" lab-ai --secrets-provider passphrase
-cd ../apps && pulumi stack migrate "$SOURCE" lab-apps --secrets-provider passphrase
-cd ../bitcoin && pulumi stack migrate "$SOURCE" lab-bitcoin --secrets-provider passphrase
-cd ../dev && pulumi stack migrate "$SOURCE" lab-dev --secrets-provider passphrase
-cd ../iot && pulumi stack migrate "$SOURCE" lab-iot --secrets-provider passphrase
-cd ../media && pulumi stack migrate "$SOURCE" lab-media --secrets-provider passphrase
+# From the repository root: the core stack, then every module stack
+pulumi stack migrate "$SOURCE" lab --secrets-provider passphrase --yes
+for file in stacks/*/Pulumi.*.yaml; do
+    stack="$(basename "$file" .yaml)"
+    pulumi --cwd "$(dirname "$file")" stack migrate "$SOURCE" "${stack#Pulumi.}" \
+        --secrets-provider passphrase --yes || break
+done
 ```
 
 `--secrets-provider passphrase` is required when leaving Pulumi Cloud, because
@@ -414,6 +429,11 @@ the `service` provider cannot encrypt for a DIY backend. It is also correct for
 DIY-to-DIY moves — use the same passphrase on both sides. The command rewrites
 `Pulumi.<stack>.yaml` and saves the previous version as
 `Pulumi.<stack>.yaml.bak.<timestamp>`.
+
+With the config in a [private repository](../docs/config-repo.md), the command writes
+through the links and the re-encrypted values show up as changes there. Commit and push
+them once the previews are clean. The `.bak` files stay in this repository's folders,
+ignored by Git; delete them then, because rollback can use the previous commit instead.
 
 The source URL for Pulumi Cloud is the API backend, `https://api.pulumi.com` —
 not the `https://app.pulumi.com/<org>` address that `pulumi whoami -v` prints.
@@ -441,7 +461,7 @@ Verify:
 
 ```sh
 pulumi stack ls -Q      # organization/... name and resource count
-pulumi preview          # in the core stack, then one module stack
+pulumi preview --expect-no-changes   # in the core stack and every module stack
 pulumi config           # same keys, values redacted
 ```
 
@@ -505,8 +525,8 @@ export PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase"
 ```
 
 It runs from the repository root, uses the current login (override with
-`--backend` / `PULUMI_BACKEND_URL`), and accepts `--alias`, `--bucket` and
-`--help`. Run it when no deploy is in progress.
+`--backend` / `PULUMI_BACKEND_URL`), and accepts `--alias`, `--bucket`, `--local`
+and `--help`. Run it when no deploy is in progress.
 
 Exports cover every stack in the backend, but `Pulumi.*.yaml` files are only
 collected from this repository. Pass `--repo <path>` (repeatable, or
@@ -548,7 +568,16 @@ Schedule it from cron (non-interactive, so pass the environment explicitly):
 ```
 
 When the state backend is RustFS, also source its credentials first
-(`. "$HOME/.config/pulumi/state.env" &&` before the script).
+(`set -a; . "$HOME/.config/pulumi/state.env"; set +a;` before the script) and keep a
+copy off RustFS with the script's `--local <dir>` option. Otherwise one lost disk takes
+the state and its backups:
+
+```sh
+./scripts/pulumi-state-backup.sh --local ~/pulumi-backup
+```
+
+The script writes the local copy before the upload, so it also works as the only copy
+when the upload fails.
 
 One archive is about 1 MB. Prune old ones with `rc object remove` (or a bucket
 lifecycle rule); the script keeps every run.
@@ -594,4 +623,4 @@ The export file name is the fully qualified stack name with `/` replaced by
 | ------------ | -------------------------------------------------------------- | ----------------------------------- |
 | Local        | `scripts/pulumi-state-backup.sh` (exports + configs to RustFS) | restore configs, then init + import |
 | Pulumi Cloud | nothing required; occasional `pulumi stack export` for safety  | `pulumi stack import --file`        |
-| RustFS       | the same script; mirror the state bucket separately            | `pulumi stack import --file`        |
+| RustFS       | `scripts/pulumi-state-backup.sh --local <dir>`                 | `pulumi stack import --file`        |

@@ -91,6 +91,9 @@ credentials to a 600 env file and leaves existing resources alone:
 ./scripts/rustfs-provision.sh --user my-app --bucket my-bucket
 ```
 
+Add `--read-only` for a user that may list and read the bucket but not change it. It only
+applies when the policy is created.
+
 Use `--check` to verify an existing bucket, user, policy and attachment without
 changing anything.
 
@@ -152,4 +155,5 @@ When OIDC is enabled:
 ## Migration
 
 To copy buckets to another RustFS endpoint, see
-[RustFS migration](/docs/rustfs-migration.md).
+[RustFS migration](/docs/rustfs-migration.md). To copy them to a local folder, see
+[Backup and Restore](/docs/backup.md#copying-to-a-local-folder).

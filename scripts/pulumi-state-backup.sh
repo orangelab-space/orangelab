@@ -20,6 +20,8 @@ with the RustFS \`rc\` CLI.
 Options:
   --alias <name>     rc alias for the backup target (default: $alias_name)
   --bucket <name>    destination bucket (default: $bucket)
+  --local <dir>      also keep the archive in this directory; written before the
+                     upload, so it exists even when the upload fails
   --backend <url>    Pulumi backend URL; defaults to the current login or
                      PULUMI_BACKEND_URL
   --repo <path>      another repository with stacks in the same backend, whose
@@ -29,6 +31,7 @@ Options:
 Environment:
   PULUMI_BACKUP_ALIAS         Default for --alias
   PULUMI_BACKUP_BUCKET        Default for --bucket
+  PULUMI_BACKUP_LOCAL         Default for --local
   PULUMI_BACKEND_URL          Default for --backend
   PULUMI_BACKUP_REPOS         Colon-separated default for --repo
   PULUMI_CONFIG_PASSPHRASE_FILE
@@ -47,6 +50,7 @@ EOF
 
 alias_name="${PULUMI_BACKUP_ALIAS:-pulumi-backup}"
 bucket="${PULUMI_BACKUP_BUCKET:-pulumi-backup}"
+local_dir="${PULUMI_BACKUP_LOCAL:-}"
 backend="${PULUMI_BACKEND_URL:-}"
 extra_repos=()
 if [[ -n "${PULUMI_BACKUP_REPOS:-}" ]]; then
@@ -58,7 +62,7 @@ fi
 #
 while (($# > 0)); do
     case "$1" in
-        --alias|--bucket|--backend|--repo)
+        --alias|--bucket|--local|--backend|--repo)
             if [[ $# -lt 2 || "$2" == -* ]]; then
                 printf 'Missing value for %s\n\n' "$1" >&2
                 usage >&2
@@ -67,6 +71,7 @@ while (($# > 0)); do
             case "$1" in
                 --alias) alias_name="$2" ;;
                 --bucket) bucket="$2" ;;
+                --local) local_dir="$2" ;;
                 --backend) backend="$2" ;;
                 --repo) extra_repos+=("$2") ;;
             esac
@@ -194,6 +199,11 @@ EOF
 #
 archive="pulumi-state-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
 tar -czf "$work_dir/$archive" -C "$work_dir" pulumi-state
+if [[ -n "$local_dir" ]]; then
+    mkdir -p "$local_dir"
+    install -m 600 "$work_dir/$archive" "$local_dir/$archive"
+    printf 'Saved %s/%s\n' "$local_dir" "$archive"
+fi
 rc object copy "$work_dir/$archive" "$alias_name/$bucket/$archive"
 rc object stat "$alias_name/$bucket/$archive" >/dev/null
 

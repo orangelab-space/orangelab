@@ -133,3 +133,27 @@ pulumi up
 ```
 
 This approach gives you better volume naming and allows you to verify the restore before attaching it to your application.
+
+## Copying to a local folder
+
+Optional. Keeps a copy outside the cluster, in any folder, such as a mounted encrypted USB
+drive. Run it again to update the copy:
+
+```sh
+# Volume backups
+mkdir -p <dir>/backup-longhorn
+rc mirror --overwrite rustfs/backup-longhorn <dir>/backup-longhorn/
+
+# Pulumi state and config
+./scripts/pulumi-state-backup.sh --local <dir>/pulumi
+```
+
+To use the volume backups on a new cluster, copy them into RustFS before enabling Longhorn
+backups, then follow [Restoring from Backup](#restoring-from-backup):
+
+```sh
+rc bucket create rustfs/backup-longhorn
+rc mirror <dir>/backup-longhorn/ rustfs/backup-longhorn
+```
+
+For the Pulumi state, see [Restoring from a backup](/spec/pulumi.md#restoring-from-a-backup).

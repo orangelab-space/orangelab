@@ -61,6 +61,10 @@ Run it daily from cron (non-interactive, so pass the environment explicitly):
 0 3 * * * cd "$HOME/orangelab" && PULUMI_CONFIG_PASSPHRASE_FILE="$HOME/.config/pulumi/passphrase" ./scripts/pulumi-state-backup.sh >>"$HOME/pulumi-state-backup.log" 2>&1
 ```
 
+Add `--local <dir>` to `scripts/pulumi-state-backup.sh` to also keep the archive in a local
+folder, such as a mounted encrypted USB drive. Do this when the state itself is in RustFS,
+so that losing RustFS does not take both.
+
 For a manual backup, export each stack to any destination:
 
 ```sh
