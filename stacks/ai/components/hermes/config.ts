@@ -146,12 +146,14 @@ export class HermesConfig {
             this.args.agentgatewayUrl,
             `${this.name}:model needs agentgateway:enabled and 'hermes' in agentgateway:clients.`,
         );
+        const vision = config.requireBoolean(this.name, 'modelSupportsVision');
         return pulumi.output(url).apply(baseUrl => ({
             api_mode: 'chat_completions',
             base_url: baseUrl,
             default: model,
             key_env: 'OPENAI_API_KEY',
             provider: 'custom',
+            ...(vision ? { supports_vision: true } : {}),
         }));
     }
 

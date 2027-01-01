@@ -277,6 +277,13 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   it on every start for the launch profile and every name in `hermes:profiles`,
   so dashboard edits to that block do not survive a restart. Without it, the
   block stays dashboard-owned.
+- `hermes:modelSupportsVision` (default `false`) adds `supports_vision: true` to
+  the deploy-owned model block. Hermes resolves vision capability from a config
+  override, models.dev, the Nous Portal catalogue or an Ollama probe; it never
+  reads a custom provider's `/v1/models` for modalities, so an agentgateway
+  virtual alias otherwise falls back to the `vision_analyze` describer. The same
+  block reaches the launch profile and every named profile. Tool-result images
+  still require the provider to accept images in tool messages.
 - Hermes reads the context window from agentgateway's `/v1/models`; a catalog
   entry's `limits.context` is the source. Weighted and conditional virtual models
   report the target's limits; failover models do so from agentgateway v1.8.1.

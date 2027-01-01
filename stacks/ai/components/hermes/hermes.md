@@ -65,6 +65,11 @@ re-applies the whole model block to the launch profile and every profile in
 `hermes:profiles` on each start; dashboard edits to that block are overwritten.
 Without it, the model block stays dashboard-owned.
 
+`hermes:modelSupportsVision` (default `false`) declares the model
+vision-capable. Hermes sends images to the model as pixels instead of having an
+auxiliary model describe them for `vision_analyze`; turn it on when
+`hermes:model` points at a vision model behind agentgateway.
+
 `hermes:delegation/model` sets the model for delegated subagents on the launch
 profile; when unset they inherit `hermes:model`. The deploy re-applies only
 `delegation.model` on each start, keeping the parent's provider and endpoint.
