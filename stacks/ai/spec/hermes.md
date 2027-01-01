@@ -306,9 +306,11 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - `Context compression deferred` is the 10 s gateway turn-hold: a local summary
   takes longer, so the turn proceeds uncompressed while the summary finishes in
   the background.
-- `seed-profiles` re-applies the `stt` block on every start, so a Speaches STT
-  model change reaches existing installs instead of staying seeded once. It also
-  removes `auxiliary.compression`, so compression uses the main model.
+- `seed-profiles` re-applies `stt.provider`, `stt.openai.base_url` and
+  `stt.openai.model` on every start, so a Speaches STT model change reaches
+  existing installs instead of staying seeded once while local `stt` settings
+  such as `language` are preserved. It also removes `auxiliary.compression`, so
+  compression uses the main model.
 
 ## API and profiles
 

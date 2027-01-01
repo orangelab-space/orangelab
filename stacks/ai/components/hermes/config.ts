@@ -127,7 +127,7 @@ export class HermesConfig {
             : undefined;
     }
 
-    /** JSON `stt` block for the init step that re-applies it on every start. */
+    /** JSON `stt` endpoint fields the init step re-applies on every start. */
     sttConfig(): pulumi.Input<string> | undefined {
         const speech = this.args.speech;
         if (!speech) return undefined;
@@ -184,6 +184,7 @@ function speechBlocks(speech: SpeechSettings, baseUrl: string): Record<string, u
         stt: {
             openai: { base_url: baseUrl, model: speech.sttModel },
             provider: 'openai',
+            language: '',
         },
         tts: {
             openai: {

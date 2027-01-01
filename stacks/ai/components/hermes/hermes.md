@@ -89,8 +89,10 @@ local or KubeAI model, put it in the catalog entry as `limits.context`; weighted
 and conditional virtual models report their target's limits. Failover virtual
 models do so from agentgateway v1.8.1; before that, Hermes falls back to 256k.
 
-Context compression uses the main model. The deploy re-applies the `stt` block on
-every start, so a Speaches STT model change reaches existing installs.
+Context compression uses the main model. The deploy re-applies `stt.provider`,
+`stt.openai.base_url` and `stt.openai.model` on every start, so a Speaches STT
+model change reaches existing installs while local `stt` settings such as
+`language` are preserved.
 
 ### Files
 

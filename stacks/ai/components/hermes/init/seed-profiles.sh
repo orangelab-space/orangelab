@@ -12,7 +12,7 @@ set -euo pipefail
 #   PROFILE_CONFIG         tab-separated `key<TAB>json` lines seeded on creation
 #   PROFILE_ROUTES         JSON list of sender routes owned by this deploy
 #   MODEL_REASONING_EFFORT agent.reasoning_effort re-applied on every start
-#   STT_CONFIG             JSON stt block the deploy re-applies on every start
+#   STT_CONFIG             JSON stt endpoint fields the deploy re-applies on every start
 #   USER_ID                uid/gid that owns the created profile files
 #   WEBAPP_CONFIG          JSON webapp block the deploy re-applies on every start
 
@@ -49,9 +49,21 @@ apply_delegation_model() {
     fi
 }
 
+stt_config_value() {
+    printf '%s' "$STT_CONFIG" | "$PYTHON_BIN" -c '
+import json, sys
+value = json.load(sys.stdin)
+for key in sys.argv[1:]:
+    value = value[key]
+print(value)
+' "$@"
+}
+
 apply_stt() {
     if [ -n "${STT_CONFIG:-}" ]; then
-        hermes "$@" config set --force stt "$STT_CONFIG"
+        hermes "$@" config set --force stt.provider "$(stt_config_value provider)"
+        hermes "$@" config set --force stt.openai.base_url "$(stt_config_value openai base_url)"
+        hermes "$@" config set --force stt.openai.model "$(stt_config_value openai model)"
     fi
 }
 
