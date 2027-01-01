@@ -35,10 +35,18 @@ tar -czf ~/stack-config-backup.tar.gz Pulumi.*.yaml stacks/*/Pulumi.*.yaml
 # Encrypt a setting it reports, from the folder of its stack
 pulumi config set --secret <app>:<key>
 
-# Move the files to ../orangelab-config and link them back
-./scripts/config-link.sh --adopt
+# Move the files to ../orangelab-config and link them back, e.g. for core:
+mkdir -p ../orangelab-config/core
+mv Pulumi.lab.yaml ../orangelab-config/core/
+ln -s ../orangelab-config/core/Pulumi.lab.yaml Pulumi.lab.yaml
 
-# Expect the same result as before the move
+# Module stacks use the same pattern:
+mkdir -p ../orangelab-config/apps
+mv stacks/apps/Pulumi.lab-apps.yaml ../orangelab-config/apps/
+ln -s ../../../orangelab-config/apps/Pulumi.lab-apps.yaml \
+    stacks/apps/Pulumi.lab-apps.yaml
+
+# Repeat for the other module stacks, then expect the same result:
 pulumi preview
 ```
 
@@ -76,8 +84,8 @@ rotated. Removing them from the file is not enough.
 Change settings with `pulumi config set` as usual, then commit in `orangelab-config`. Pull
 both repositories before you deploy.
 
-For a new stack, run `pulumi stack init` and set its config, then move the new file with
-`./scripts/config-link.sh --adopt`.
+For a new stack, run `pulumi stack init` and set its config, then move the new file into
+`orangelab-config/<module>/` and link it into `stacks/<module>/` as shown above.
 
 ## Changes through pull requests
 
@@ -99,11 +107,20 @@ pulumi up
 
 ## On another machine
 
-Clone both repositories next to each other and link the files. Use `--config-repo <path>`
-if the config repository is somewhere else.
+Clone both repositories next to each other and link the files, for example:
 
 ```sh
-./scripts/config-link.sh
+ln -s ../orangelab-config/core/Pulumi.lab.yaml Pulumi.lab.yaml
+ln -s ../../../orangelab-config/apps/Pulumi.lab-apps.yaml \
+    stacks/apps/Pulumi.lab-apps.yaml
+```
+
+Point the links at the config repository's path if it is not next to this one. For another
+repository with its stack file at the root, the same pattern applies:
+
+```sh
+ln -s ../orangelab-config/<name>/Pulumi.<stack>.yaml \
+    ../<repo>/Pulumi.<stack>.yaml
 ```
 
 `pulumi config` only works for a stack that exists in the backend you are logged in to.

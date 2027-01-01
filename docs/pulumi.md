@@ -110,3 +110,30 @@ failure modes and state backups are in
 An S3 backend on RustFS is also supported. It depends on the cluster it manages,
 so it only works as a later migration target; see
 [spec/pulumi.md](../spec/pulumi.md#rustfs-s3).
+
+## Stack config in a private repository
+
+`Pulumi.<stack>.yaml` files are ignored by Git. To keep them in a private
+repository next to this one, move them there and link them back:
+
+```sh
+mkdir -p ../orangelab-config/core
+mv Pulumi.lab.yaml ../orangelab-config/core/
+ln -s ../orangelab-config/core/Pulumi.lab.yaml Pulumi.lab.yaml
+
+mkdir -p ../orangelab-config/apps
+mv stacks/apps/Pulumi.lab-apps.yaml ../orangelab-config/apps/
+ln -s ../../../orangelab-config/apps/Pulumi.lab-apps.yaml \
+    stacks/apps/Pulumi.lab-apps.yaml
+```
+
+Repeat for each stack file. A separate repository with its stack file at the
+root uses the same pattern:
+
+```sh
+ln -s ../orangelab-config/<name>/Pulumi.<stack>.yaml \
+    ../<repo>/Pulumi.<stack>.yaml
+```
+
+See [Stack config in a private repository](./config-repo.md) for setup,
+passphrase and pull-request workflow.
