@@ -79,12 +79,13 @@ export class Forgejo implements HermesAddon {
             [route]: {
                 description:
                     'Comment or review on a pull request or issue in a Forgejo repository that posts here',
+                // `X-GitHub-Event` values; Forgejo's settings and API use longer names.
                 events: [
                     'issue_comment',
                     'pull_request_comment',
                     'pull_request_review_comment',
-                    'pull_request_review_approved',
-                    'pull_request_review_rejected',
+                    'pull_request_approved',
+                    'pull_request_rejected',
                 ],
                 profile: 'default',
                 // The reply the agent posts fires the same event; drop it to prevent loops.
