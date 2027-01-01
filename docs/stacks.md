@@ -97,6 +97,9 @@ stacks/<module>/
 └── components/              # Module components
 ```
 
+`Pulumi.<stack>.yaml` files are ignored by Git. To version them and use them on more than
+one machine, keep them in a [private repository](./config-repo.md).
+
 Shared and module dependency config keys:
 
 | Key                           | Example                  | Purpose                                  |

@@ -1,0 +1,93 @@
+# Stack config in a private repository
+
+`Pulumi.<stack>.yaml` files describe your installation: hostnames, enabled apps and
+encrypted secrets. This repository ignores them, so they exist only on the machine where
+you run Pulumi. Keep them in a second, **private** repository to get history, a copy off
+that machine, and changes through pull requests.
+
+The files are linked into the folders where Pulumi reads them, so every `pulumi` command
+works as before and `pulumi config set` writes straight to the private repository.
+
+```
+orangelab/                          # this repository
+├── Pulumi.lab.yaml                 # link to core/Pulumi.lab.yaml
+└── stacks/apps/Pulumi.lab-apps.yaml  # link to apps/Pulumi.lab-apps.yaml
+orangelab-config/                   # private repository
+├── core/Pulumi.lab.yaml
+└── apps/Pulumi.lab-apps.yaml
+```
+
+State is not part of this. Back it up as described in
+[Pulumi backend and state](./pulumi.md#backing-up).
+
+## Setup
+
+Create an empty **private** repository named `orangelab-config`, without a README, and
+clone it next to this one. Then, from the root of this repository:
+
+```sh
+# Keep a copy until the setup is verified
+tar -czf ~/stack-config-backup.tar.gz Pulumi.*.yaml stacks/*/Pulumi.*.yaml
+
+# Look for plain-text secrets and an empty passphrase. Prints names, never values.
+./scripts/config-check.sh
+
+# Encrypt a setting it reports, from the folder of its stack
+pulumi config set --secret <app>:<key>
+
+# Move the files to ../orangelab-config and link them back
+./scripts/config-link.sh --adopt
+
+# Expect the same result as before the move
+pulumi preview
+```
+
+Run the check again until every remaining `REVIEW` line is a setting you know is not
+secret. It matches setting names, so it can miss a secret with an unusual name: read
+through the diff before you commit.
+
+```sh
+cd ../orangelab-config
+echo '*.bak.*' > .gitignore
+git add .
+git diff --cached
+git commit -m "Add stack config"
+git push -u origin HEAD
+```
+
+Delete `~/stack-config-backup.tar.gz` once the push is done.
+
+### Passphrase
+
+Anyone who can read the private repository can try to guess a weak passphrase offline. Use
+a [random one](./pulumi.md#local-filesystem) and never commit it. To replace it, run this
+in the folder of every stack **before the first commit**, because Git history keeps values
+encrypted with the old one:
+
+```sh
+pulumi stack change-secrets-provider passphrase
+```
+
+Secrets that were already pushed in plain text or with a weak passphrase have to be
+rotated. Removing them from the file is not enough.
+
+## Daily use
+
+Change settings with `pulumi config set` as usual, then commit in `orangelab-config`. Pull
+both repositories before you deploy.
+
+For a new stack, run `pulumi stack init` and set its config, then move the new file with
+`./scripts/config-link.sh --adopt`.
+
+## On another machine
+
+Clone both repositories next to each other and link the files. Use `--config-repo <path>`
+if the config repository is somewhere else.
+
+```sh
+./scripts/config-link.sh
+```
+
+`pulumi config` only works for a stack that exists in the backend you are logged in to.
+Without the Pulumi state you can still edit plain settings in the YAML files and commit
+them. Encrypting a secret or deploying needs the passphrase and the state.

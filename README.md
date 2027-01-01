@@ -207,6 +207,7 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 - [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/orangelab-space/orangelab) ↗ - AI generated documentation and good place to ask questions
 - [Installation - Admin node](./docs/install-admin.md) - Initial Pulumi and Tailscale setup
 - [Pulumi backend and state](./docs/pulumi.md) - Local (recommended) or Pulumi Cloud state backends, backups and switching
+- [Stack config in a private repository](./docs/config-repo.md) - Keep `Pulumi.<stack>.yaml` files in Git, outside this repository
 - [Installation - Linux node configuration](./docs/install-linux.md) - Configure nodes (firewall, suspend settings)
 - [Installation - Alpine Linux](./docs/install-linux-alpine.md) - Node configuration for Alpine Linux
 - [Installation - Fedora Linux](./docs/install-linux-fedora.md) - Node configuration for plain Fedora
