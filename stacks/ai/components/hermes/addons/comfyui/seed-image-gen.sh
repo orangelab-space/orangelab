@@ -64,23 +64,6 @@ fi
 set_config config set plugins.enabled \
     "[\"$(printf '%s' "$PLUGINS" | sed 's/,/","/g')\"]"
 
-# A named profile loads plugins from its own directory, so each gets a copy.
-for profile_dir in "$HERMES_HOME"/profiles/*/; do
-    [ -d "$profile_dir" ] || continue
-    name=$(basename "$profile_dir")
-    dest="$profile_dir/plugins/image_gen/comfyui"
-    mkdir -p "$dest"
-    cp -R "$plugin/." "$dest/"
-    chown -R "$USER_ID:$USER_ID" "$dest"
-    if [ -f "$dest/workflow.json" ]; then
-        set_config -p "$name" config set image_gen.comfyui.workflow_file \
-            "$dest/workflow.json"
-    fi
-    if [ -f "$profile_dir/config.yaml" ]; then
-        chown "$USER_ID:$USER_ID" "$profile_dir/config.yaml"
-    fi
-done
-
 # The root fallback above writes the config as root, so the backup is root-owned.
 if [ -n "${USER_ID:-}" ] && [ -d "$HERMES_HOME/backups" ]; then
     chown -R "$USER_ID:$USER_ID" "$HERMES_HOME/backups"

@@ -312,11 +312,12 @@ config:
     # hermes:homeassistant/deliver: homeassistant
     # hermes:homeassistant/timezone: Europe/Warsaw
     #
-    # Additional profiles to create at pod start, as a YAML list. These profiles
-    # also receive the enabled addons' SOUL fragments; profiles created in the
-    # dashboard keep the stock persona and are not touched. To also expose a
-    # profile to Open WebUI/agentgateway, declare a matching
-    # agentgateway:providers.<name> entry (see components/hermes/hermes.md).
+    # Additional profiles to create at pod start, as a YAML list. They share the
+    # model, reasoning, speech, workspace and API keys, but addons apply only to
+    # the default profile (no addon plugins, skills, SOUL fragments or secrets).
+    # Profiles created in the dashboard keep the stock persona and are not
+    # touched. To also expose a profile to Open WebUI/agentgateway, declare a
+    # matching agentgateway:providers.<name> entry (see components/hermes/hermes.md).
     # hermes:profiles:
     #     - alice
     #     - bob
@@ -325,7 +326,7 @@ config:
     # Hermes platform plugin; one account serves the whole application.
     hermes:marmot/enabled: false
     # marmot-agent release (marmot-protocol/marmot-agents).
-    hermes:marmot/version: 0.1.0
+    hermes:marmot/version: 0.2.0
     # Public key of the agent's owner, as npub or 64-char hex. Only this account
     # may approve; required when marmot/enabled is true.
     # hermes:marmot/owner: npub1...
@@ -341,9 +342,10 @@ config:
     # hermes:marmot/allowedUsers:
     #     - npub1...
     #
-    # Legacy sender routes for named profiles; keys must be listed in
-    # hermes:profiles. Ignored when marmot/enabled is false. marmot-agent uses
-    # opaque sender and chat ids, so old npub/group-id maps no longer match.
+    # Route named profiles by sender pubkey, as profile: npub (or 64-char hex);
+    # keys must be listed in hermes:profiles. Ignored when marmot/enabled is
+    # false. The plugin maps marmot-agent's opaque sender ids to pubkeys before
+    # Hermes routing; chat ids are opaque, so group routes need the core's c-N id.
     # hermes:marmot/npubs:
     #     alice: npub1...
     #

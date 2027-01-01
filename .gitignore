@@ -9,3 +9,5 @@ Pulumi.*.yaml
 Pulumi.*.yaml.bak.*
 .goose/
 .github/copilot.yml
+__pycache__/
+*.pyc

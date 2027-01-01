@@ -190,9 +190,10 @@ pulumi config set hermes:lnbits/enabled true
 pulumi up
 ```
 
-The addon is off by default. When enabled, the agent's tool shells get
+The addon is off by default. When enabled, the launch profile's tool shells get
 `$LNBITS_URL`, `$LNBITS_INVOICE_KEY` and `$LNBITS_ADMIN_KEY`, and an
-`lnbits-wallet` skill is installed for paying and receiving. The invoice key
+`lnbits-wallet` skill is installed there for paying and receiving; named profiles
+stay addon-free. The invoice key
 reads the balance and creates invoices; the admin key also pays bolt11 invoices.
 The default URL points at the in-cluster LNbits service; override it with
 `pulumi config set hermes:lnbits/url <url>` if LNbits runs elsewhere.
@@ -229,7 +230,7 @@ pulumi config set --path 'hermes:homeassistant/denylist[0]' 'lock.*'
 
 #### Event forwarding
 
-Off unless at least one watch filter is configured. Only the launch profile subscribes to `state_changed` events; named profiles keep the tools but not the adapter.
+Off unless at least one watch filter is configured. The addon is installed only on the launch profile; named profiles do not receive its plugin, config or `HASS_*` keys.
 
 ```sh
 pulumi config set --path 'hermes:homeassistant/watchDomains[0]' alarm_control_panel
@@ -267,10 +268,12 @@ to the agent, not a chat model.
 #### Profiles
 
 `hermes:profiles` creates named profiles at pod start (no manual dashboard creation
-required). Each new profile copies the launch profile's model, plugins, speech and
-image-generation settings, keeps Hermes' default `SOUL.md`, and receives the same
-addon fragments as the default profile. Profiles created in the dashboard keep the
-stock persona and are not touched. They stay editable in the dashboard afterwards.
+required). Each new profile shares the launch profile's model, reasoning effort,
+speech settings, workspace and API keys, and keeps Hermes' stock `SOUL.md`.
+Addons apply only to the launch/default profile: named profiles do not receive
+addon plugins, skills, `SOUL` fragments, credentials or image-generation settings.
+Profiles created in the dashboard keep the stock persona and are not touched.
+They stay editable in the dashboard afterwards.
 
 ```sh
 pulumi config set --path 'hermes:profiles[0]' alice
@@ -421,16 +424,27 @@ Upgrading from the old `wn-agent` connector runs `marmot-agent import` once on
 the first start. It backs the account home up to a sibling
 `hermes.backup-<timestamp>` folder and keeps the identity and groups; stop the
 old sidecar first by scaling the deployment to `0` before `pulumi up`, or the
-import refuses a home that is still in use.
+import refuses a home that is still in use. Upgrading the core to 0.2.0 also
+migrates the account store forward only, so a 0.1.0 core cannot open that home
+afterwards; keep the pre-upgrade backup if you may need to roll back.
 
 `hermes:marmot/homeChannel` and `profilePicture` are no longer used. Set Hermes's
 home channel with `/sethome` in a White Noise chat; marmot-agent's chat ids are
 opaque, so an old hex group id does not map. `./scripts/wn-agent-groups.sh` lists
 the group-to-chat ids recorded in the core's state.
 
-Named profiles do not get their own connector. `hermes:marmot/npubs` and manual
-`gateway.profile_routes` entries that match the old Marmot hex sender/chat ids no
-longer match marmot-agent's opaque ids.
+Named profiles do not get their own connector. `hermes:marmot/npubs` routes a
+named profile by sender pubkey: the deploy overlays a small wrapper on the
+0.2.x Marmot plugin that maps marmot-agent's opaque sender ids (`u-N`, and
+salted `u-<8>-N` ids in 0.2.0) to the pubkey hex recorded in
+`<home>/marmot-agent-state.json` before Hermes sees them, including before the
+plugin records the owner's own two-person chat. It uses the same canonical id
+for sessions, typed commands, owner checks and approval actors. Missing,
+unreadable or malformed state, and ids absent from it, are left opaque so they
+fall back to the default profile rather than guessing; an unsupported plugin
+series fails registration instead of applying the overlay blindly. Manual
+`gateway.profile_routes` entries that match sender pubkeys work the same way;
+chat ids stay opaque, so manual `chat_id` routes need the core's chat id.
 
 Enabling the connector on an existing install without a `platforms.marmot` block
 needs `hermes:recreateConfig true`, which re-copies the seeded `config.yaml`.

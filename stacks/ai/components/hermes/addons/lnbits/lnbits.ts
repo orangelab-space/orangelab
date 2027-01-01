@@ -7,8 +7,8 @@ import { AddonContext, HermesAddon } from '../../addon';
 const soulFragment = readFileSync(join(__dirname, 'SOUL-fragment.md'), 'utf8');
 
 /**
- * The agent's LNbits wallet through the REST API. The wallet keys are seeded
- * into the launch profile `.env`; the skill is installed for on-demand use.
+ * The agent's LNbits wallet through the REST API. The wallet keys and skill are
+ * seeded only into the launch profile; named profiles stay addon-free.
  */
 export class Lnbits implements HermesAddon {
     readonly name = 'lnbits';
@@ -25,7 +25,7 @@ export class Lnbits implements HermesAddon {
     }
 
     initContainers(): InitContainerSpec[] {
-        const { dataPath, profiles, runtimeUserId } = this.ctx;
+        const { dataPath, runtimeUserId } = this.ctx;
         return [
             {
                 name: 'seed-skill',
@@ -34,7 +34,6 @@ export class Lnbits implements HermesAddon {
                 env: {
                     ADDON_PATH: this.volumePath,
                     DATA_PATH: dataPath,
-                    PROFILES: profiles.join(','),
                     USER_ID: String(runtimeUserId),
                 },
                 volumeMounts: [

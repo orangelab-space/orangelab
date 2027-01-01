@@ -71,10 +71,4 @@ export class ComfyUi implements HermesAddon {
     plugins(): string[] {
         return [plugin];
     }
-
-    profileConfig(): pulumi.Input<Record<string, unknown>> {
-        return pulumi.output(this.connection.url).apply(url => ({
-            image_gen: { comfyui: { base_url: url }, provider: 'comfyui' },
-        }));
-    }
 }

@@ -14,6 +14,9 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `addons/index.ts` picks the enabled ones and `collectAddons` merges them.
   `cluster` is always on; `github`, `forgejo`, `homeassistant`, `lnbits`,
   `marmot` and `buzz` are opt-in via `<name>/enabled`.
+- Addons apply only to the launch/default profile. `hermes:profiles` creates
+  named profiles with core settings and Hermes' stock `SOUL.md`; addon plugins,
+  skills, fragments, credentials and platform config never seed into them.
 - Each addon keeps its scripts beside its TypeScript, read with
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
@@ -44,10 +47,16 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Two upstream releases are installed by `addons/marmot/install-marmot-agent.sh`:
   `marmot-agent` + `python/marmot_hermes` from
   [marmot-agents](https://github.com/marmot-protocol/marmot-agents/releases)
-  (`marmot/version`, default `0.1.0`; tarball checked against `SHA256SUMS`), and
+  (`marmot/version`, default `0.2.0`; tarball checked against `SHA256SUMS`), and
   the old `wn-agent` (`0.23.0`) kept only for `import-identity`. The core binary
   runs as the `marmot-agent` sidecar; the plugin is replaced in
-  `/opt/data/plugins/marmot` with marker `.marmot-version`.
+  `/opt/data/plugins/marmot` with marker `.marmot-version`. After upstream
+  install the deploy copies its wrapper `__init__.py` and `sender_ids.py` into
+  the plugin on every start (keeping upstream `__init__.py` as
+  `_upstream_init.py`), so local plugin updates apply without a new tarball.
+  `sender_ids.py` checks that the loaded plugin is the supported `0.2.x` series
+  with the expected connector/adapter methods and fails registration otherwise,
+  so a release bump must come with an overlay update and tests.
 - One core serves the whole application and belongs to the launch profile. The
   account home stays `/opt/data/marmot-agents/<app>` (keeping the old identity
   and group state), the socket is `<home>/socket/marmot-agent.sock`, and the
@@ -81,21 +90,36 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Named profiles get no connector and no `platforms.marmot` block. Their White
   Noise turns arrive through the launch profile's `gateway.profile_routes`; a
   second adapter on the same account or socket would answer every message twice.
-  marmot-agent gives the plugin opaque `c-N`/`u-N` ids (also saved in
-  `<home>/marmot-agent-state.json`), so old hex group/sender routes and
-  `marmot/homeChannel` no longer match. Set Hermes's home channel with `/sethome`
-  in a chat. `scripts/wn-agent-npub.sh` reads the account home's public record
-  and prints the npub; `scripts/wn-agent-groups.sh` prints group ids with their
-  opaque chat ids.
+  marmot-agent gives the plugin opaque `c-N`/`u-N` ids (in 0.2.0 new ones are
+  salted as `c-<8 salt chars>-N`/`u-<8 salt chars>-N`; all are saved in
+  `<home>/marmot-agent-state.json` under `conversation.people` / `chats`),
+  which Hermes `profile_routes` cannot match against configured pubkeys. The
+  plugin overlay canonicalizes sender ids to lowercase pubkey hex by reading
+  `conversation.people` from the account home at every Hermes-facing
+  sender/actor boundary: inbound `prompt` sender (before core owner tracking
+  and `type`/session state), `answer`/`control` actors, `source_of` fallback,
+  `is_owner` checks, adapter `SessionSource` and approval/question/confirm
+  checks, while chat ids remain opaque. A missing, unreadable or malformed
+  state file, an ambiguous or unknown id, or a newer state format leaves the
+  id unchanged, so routing falls back to the default profile.
+  `hermes:marmot/npubs` therefore routes named profiles on new and existing
+  chats, and transcript/session keys use the same canonical sender id
+  consistently; manual `chat_id` routes still need the core's opaque chat id.
+  `hermes:marmot/homeChannel` no longer matches. Set Hermes's home channel with
+  `/sethome` in a chat. `scripts/wn-agent-npub.sh` reads the account home's
+  public record and prints the npub; `scripts/wn-agent-groups.sh` prints group
+  ids with their opaque chat ids.
 - `marmot/owner` is required and validated; `marmot/allowedUsers` remains a
   required YAML list and the owner is always allowed even when omitted from it.
   `marmot/profilePicture` and `marmot/homeChannel` are kept in configs but
-  ignored. Rollback before the new core opens the store is deleting the settings
-  file and restoring the old plugin; after the core has opened it, stop the pod,
-  restore the import backup over the home, then revert code/config to the old
-  connector (the old installer reinstalls its plugin automatically). Put the
-  backup back only if nothing has happened since, because the old store can
-  reuse keys or replay a prompt.
+  ignored. Upgrading the core to 0.2.0 opens the account store with MDK's
+  forward-only migrations, so a 0.1.0 core cannot open that home afterwards.
+  Rollback before the new core opens the store is deleting the settings file
+  and restoring the old plugin; after the core has opened it, stop the pod,
+  restore the import backup over the home, then revert code/config (the old
+  installer reinstalls its plugin automatically). Put the backup back only if
+  nothing has happened since, because the old store can reuse keys or replay a
+  prompt.
 
 ## Buzz connector
 
@@ -153,8 +177,8 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 
 - `seed-homeassistant.sh` installs the official `homeassistant` plugin with
   Hermes' plugin manager (`hermes plugins install homeassistant --yes-deps
---enable`) as the runtime user, for the launch profile and every profile in
-  `hermes:profiles`. Hermes owns cloning, pinning, provenance, dependency
+--enable`) as the runtime user, on the launch profile only; addons never apply
+  to named profiles. Hermes owns cloning, pinning, provenance, dependency
   consent and updates; the repository carries no plugin source. The plugin is
   reused on later starts once its `.hermes-catalog.json` and `plugin.yaml`
   exist; a legacy manually copied directory without catalog provenance is
@@ -165,11 +189,10 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `homeassistant/url` to `http://home-assistant-proxy.home-assistant:8080`
   (the direct `home-assistant` Service targets a hostNetwork pod's node
   Tailscale IP and is unreachable from pods on other nodes). The seeder rewrites
-  `plugins.enabled` for the launch profile and each named profile, and seeds
-  `homeassistant.env` plus the secret `homeassistant-token.env` (`HASS_TOKEN`)
-  into the launch `.env` (via `seed-files.sh`) and every named profile's `.env`.
-  Tools register only when `HASS_TOKEN` is in the profile's secret scope, so
-  named profiles keep the tools without borrowing pod env under multiplexing.
+  the launch profile's `plugins.enabled` and seeds `homeassistant.env` plus the
+  secret `homeassistant-token.env` (`HASS_TOKEN`) into the launch `.env` (via
+  `seed-files.sh`). Tools register only when `HASS_TOKEN` is in the profile's
+  secret scope, so only the launch profile has the tools.
 - `seed-homeassistant.sh` writes only the plugin manager install and Hermes
   config; the addon wrapper configures the official plugin's supported settings.
   `allowlist`/`denylist` map to `HASS_ENTITY_ALLOWLIST` /
@@ -184,16 +207,14 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   filters are not a security boundary: the token is a full Home Assistant
   credential, Home Assistant has no per-entity ACL, and tool shells can read
   `.env`.
-- The addon returns a `platforms.homeassistant` block. With no watch filters it
-  is `{ enabled: false }`, written to both the launch profile and named profiles
-  on every start: without the explicit false, `HASS_TOKEN` in `.env` would
-  auto-enable the adapter through `env_enablement_fn` / `is_connected`. With
-  `watchDomains` or `watchEntities` set, the launch profile gets
-  `{ enabled: true, extra: ... }` with `url`, filters, `ignore_entities`,
-  `cooldown_seconds`, `report_unavailable`, `deliver` and `timezone`; named
-  profiles stay explicitly disabled, because each secondary adapter would
-  subscribe to the same WebSocket and process every event again. `watch_all` is
-  deliberately not exposed.
+- The addon returns a `platforms.homeassistant` block for the launch profile.
+  With no watch filters it is `{ enabled: false }`, written on every start:
+  without the explicit false, `HASS_TOKEN` in `.env` would auto-enable the
+  adapter through `env_enablement_fn` / `is_connected`. With `watchDomains` or
+  `watchEntities` set, the launch profile gets `{ enabled: true, extra: ... }`
+  with `url`, filters, `ignore_entities`, `cooldown_seconds`,
+  `report_unavailable`, `deliver` and `timezone`. Named profiles never get the
+  plugin, keys or platform block. `watch_all` is deliberately not exposed.
 - The upstream adapter watches `state_changed` events and ignores
   attribute-only changes (except climate setpoints). It has no configurable
   attribute-only watch; status kept in attributes needs a derived Home Assistant
@@ -209,10 +230,8 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `lnbits/adminKey`; `lnbits/url` defaults to `http://lnbits.lnbits:5000`. The
   URL reaches the pod as `LNBITS_URL`; the keys are seeded as `lnbits.env` into
   the launch profile's `.env` for tool shells. The addon seeds the
-  `lnbits-wallet` skill into the launch profile and every profile in
-  `hermes:profiles`; the launch profile's `SOUL.md` references the skill.
-- Named profiles receive the skill but not the keys, so copy `lnbits.env` into a
-  profile's `.env` if it needs API access. The skill tells the agent to use the
+  `lnbits-wallet` skill only into the launch profile, whose `SOUL.md` references
+  the skill. Named profiles stay addon-free. The skill tells the agent to use the
   invoice key for balance/receive and the admin key only to pay, checking
   payment status before retrying an ambiguous payment.
 
@@ -296,20 +315,24 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   in the launch profile's `gateway.profile_routes` from `hermes:marmot/npubs`
   (`profile: npub` map, ignored when `hermes:marmot/enabled` is false), keeping
   any operator-authored routes (such as `chat_id` group routes) intact.
+- Addons apply only to the launch/default profile. Named profiles created by
+  `hermes:profiles` get core settings (model, reasoning, speech, workspace, API
+  keys) and Hermes' stock `SOUL.md` and bundled skills; addon plugins, skills,
+  `SOUL` fragments, credentials, platform blocks and image-generation config are
+  not seeded into them.
 - For each name in `hermes:profiles`, if `profiles/<name>/` does not exist yet it
   runs `hermes profile create <name> --no-alias` (which copies the launch profile's
   `model` block, stock `SOUL.md`, and bundled skills), creates `workspace/`, and
-  seeds `plugins.enabled`, `stt`, `tts`, `image_gen`, and `terminal.cwd`. Those
-  config keys are seeded only at creation so dashboard edits survive restarts.
-- `init/seed-soul.py` seeds `SOUL.md` when missing and rewrites the enabled addons'
-  fragments into the launch profile and every profile in `hermes:profiles` on each
-  start, between `<!-- orangelab:addons:start -->` markers. Edits outside the block
-  survive; disabling cluster access or Speaches removes that addon's text. Profiles
-  created in the dashboard are not touched. An earlier deploy-owned SOUL that still
-  has the `# OrangeLab cluster operator` heading and no markers is replaced once
-  with the stock base. The prose lives in `addons/cluster/SOUL-fragment.md` and
-  `SOUL-fragment-voice.md`; the core renders the enabled fragments into
-  `soul-fragments.md`.
+  seeds core `stt`, `tts` and `terminal.cwd`. Those config keys are seeded only at
+  creation so dashboard edits survive restarts.
+- `init/seed-soul.py` seeds the launch profile's `SOUL.md` when missing and
+  rewrites the enabled fragments between `<!-- orangelab:addons:start -->`
+  markers. Edits outside the block survive; disabling cluster access or Speaches
+  removes that addon's text. Named profiles are not touched. An earlier
+  deploy-owned SOUL that still has the `# OrangeLab cluster operator` heading and
+  no markers is replaced once with the stock base. The prose lives in
+  `addons/cluster/SOUL-fragment.md` and `SOUL-fragment-voice.md`; the core renders
+  the enabled fragments into `soul-fragments.md`.
 - Each listed profile's `.env` is updated on every start with `OPENAI_API_KEY`
   (named profiles do not fall back to the pod env under multiplex) and, when
   agentgateway is enabled, `API_SERVER_KEY` (for `/p/<name>/v1`), keeping other

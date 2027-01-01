@@ -4,7 +4,8 @@ set -eu
 # Env:
 #   DATA_PATH             writable profile volume
 #   USER_ID               uid/gid that owns the installed files
-#   MARMOT_AGENT_VERSION  marmot-agent release to install, e.g. 0.1.0
+#   MARMOT_AGENT_VERSION  marmot-agent release to install, e.g. 0.2.0
+#   SCRIPTS_PATH          read-only ConfigMap with the deploy-owned plugin overlay
 
 bin="$DATA_PATH/.local/bin"
 plugin="$DATA_PATH/plugins/marmot"
@@ -36,7 +37,7 @@ if [ -x "$bin/marmot-agent" ] && [ "$(cat "$bin/.marmot-agent-version" 2>/dev/nu
 fi
 need_plugin=1
 if [ -f "$plugin/plugin.yaml" ] && grep -qF "marmot-agent's local socket" "$plugin/plugin.yaml" && \
-    [ "$(cat "$marker" 2>/dev/null)" = "$version" ]; then
+    [ "$(cat "$marker" 2>/dev/null)" = "$version" ] && [ -f "$plugin/_upstream_init.py" ]; then
     need_plugin=0
 fi
 
@@ -60,9 +61,15 @@ else
         rm -rf "$plugin"
         mkdir -p "$plugin"
         cp -R "$root/python/marmot_hermes/." "$plugin/"
+        cp "$plugin/__init__.py" "$plugin/_upstream_init.py"
         echo "$version" > "$marker"
     fi
 fi
+
+# Keep the upstream package entry point beside our wrapper so version bumps
+# stay authoritative, then overlay the sender-id mapping on every start.
+cp "$SCRIPTS_PATH/plugin-init.py" "$plugin/__init__.py"
+cp "$SCRIPTS_PATH/plugin-sender-ids.py" "$plugin/sender_ids.py"
 
 # The old connector is never run. Its import-identity command is kept solely
 # to seed a fresh volume from hermes:marmot/privateKey so the account keeps its

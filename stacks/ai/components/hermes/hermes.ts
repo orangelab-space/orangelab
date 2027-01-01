@@ -112,7 +112,7 @@ export class Hermes extends pulumi.ComponentResource {
 
         this.addConfigVolume(hermesConfig, webhook, addonValues, plugins);
         for (const volume of addonValues.emptyVolumes) this.app.addEmptyVolume(volume);
-        this.createDeployment(hermesConfig, webhook, addonValues, plugins);
+        this.createDeployment(hermesConfig, webhook, addonValues);
 
         this.apiUrl = this.apiServerEnabled
             ? pulumi.interpolate`http://${name}.${this.app.metadata.namespace}:${String(apiServerPort)}/v1`
@@ -224,7 +224,6 @@ export class Hermes extends pulumi.ComponentResource {
         hermesConfig: HermesConfig,
         webhook: HermesWebhook,
         addons: AddonValues,
-        plugins: string[],
     ): void {
         const init = this.getInit();
         const envFiles = [
@@ -257,17 +256,14 @@ export class Hermes extends pulumi.ComponentResource {
                 init.seedProfiles({
                     delegationModel: hermesConfig.delegationModel(),
                     modelConfig: hermesConfig.modelConfig(),
-                    profileConfig: hermesConfig.profileConfig(
-                        plugins,
-                        addons.profileConfig,
-                    ),
+                    profileConfig: hermesConfig.profileConfig(),
                     profiles: this.profiles.join(','),
                     modelReasoningEffort: hermesConfig.modelReasoningEffort(),
                     routes: JSON.stringify(addons.profileRoutes),
                     sttConfig: hermesConfig.sttConfig(),
                     webappConfig: this.webappConfig(),
                 }),
-                init.seedSoul(this.profiles.join(',')),
+                init.seedSoul(),
                 init.seedRoutes(),
                 ...addons.initContainers,
             ],

@@ -48,9 +48,10 @@ export class HermesInit {
     /**
      * Creates the profiles `hermes:profiles` declares and seeds what a fresh
      * profile needs to answer in this deployment: the gateway key in its `.env`,
-     * the plugins and speech/image endpoints. It also re-applies the launch
-     * profile's routing on every start, because `config.yaml` is copied once and
-     * a route added later would otherwise never reach an existing install.
+     * model, speech and workspace. Addons stay on the launch profile. It also
+     * re-applies the launch profile's routing on every start, because
+     * `config.yaml` is copied once and a route added later would otherwise never
+     * reach an existing install.
      */
     seedProfiles(args: {
         /** Delegated-task model re-applied to the launch profile on every start. */
@@ -109,12 +110,12 @@ export class HermesInit {
     }
 
     /**
-     * Merges the deploy's SOUL fragments into the launch profile and every
-     * profile named in `hermes:profiles`. The base and the user's edits are
-     * kept; only the marked block is rewritten, so an addon that turns off
-     * removes its own instructions on the next start.
+     * Merges the deploy's SOUL fragments into the launch profile only; named
+     * profiles keep their stock persona. The base and the user's edits are kept;
+     * only the marked block is rewritten, so an addon that turns off removes its
+     * own instructions on the next start.
      */
-    seedSoul(profiles: string): InitContainerSpec {
+    seedSoul(): InitContainerSpec {
         const { dataPath, image, runtimeUserId, seedPath } = this.args;
         return {
             name: 'core-seed-soul',
@@ -122,7 +123,6 @@ export class HermesInit {
             command: ['/opt/hermes/.venv/bin/python3', `${seedPath}/seed-soul.py`],
             env: {
                 DATA_PATH: dataPath,
-                PROFILES: profiles,
                 SEED_PATH: seedPath,
                 USER_ID: String(runtimeUserId),
             },

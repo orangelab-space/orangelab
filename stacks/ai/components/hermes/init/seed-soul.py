@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Merge the deploy's SOUL fragments into the profiles this deploy manages.
+"""Merge the deploy's SOUL fragments into the launch profile.
 
-`SOUL.md` is seeded once and then owned by the dashboard and the agent. Only the
-block between the markers is rewritten, so edits outside it survive and an
-addon that turns off removes its own instructions on the next start.
+Addons apply only to the launch profile, so named profiles keep the stock
+`SOUL.md` Hermes seeded (and any dashboard edits). Only the block between the
+markers is rewritten, so edits outside it survive and an addon that turns off
+removes its own instructions on the next start.
 """
 
 import os
@@ -81,17 +82,8 @@ def main() -> None:
     except FileNotFoundError:
         fragments = ''
 
-    targets = [os.path.join(data_path, 'SOUL.md')]
-    for name in os.environ.get('PROFILES', '').split(','):
-        name = name.strip()
-        if not name:
-            continue
-        profile = os.path.join(data_path, 'profiles', name)
-        if os.path.isdir(profile):
-            targets.append(os.path.join(profile, 'SOUL.md'))
-
-    for target in targets:
-        write(target, merge(base, fragments, target), uid)
+    target = os.path.join(data_path, 'SOUL.md')
+    write(target, merge(base, fragments, target), uid)
 
 
 if __name__ == '__main__':

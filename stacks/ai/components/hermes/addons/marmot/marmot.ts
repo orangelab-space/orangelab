@@ -109,6 +109,7 @@ export class Marmot implements HermesAddon {
                         this.ctx.appName,
                         'marmot/version',
                     ),
+                    SCRIPTS_PATH: this.scriptsPath,
                 },
                 volumeMounts: [
                     { mountPath: dataPath },
@@ -180,6 +181,8 @@ export class Marmot implements HermesAddon {
         const read = (name: string) => readFileSync(join(__dirname, name), 'utf8');
         return {
             'install-marmot-agent.sh': read('install-marmot-agent.sh'),
+            'plugin-init.py': read('plugin-init.py'),
+            'plugin-sender-ids.py': read('plugin-sender-ids.py'),
             'prepare-marmot.py': read('prepare-marmot.py'),
             'settings.toml': this.settingsText(),
         };

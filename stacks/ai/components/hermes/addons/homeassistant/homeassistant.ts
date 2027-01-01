@@ -107,7 +107,6 @@ export class Homeassistant implements HermesAddon {
                     HERMES_HOME: dataPath,
                     PLATFORM_CONFIG: JSON.stringify(this.platformBlock()),
                     PLUGINS: enabledPlugins.join(','),
-                    PROFILES: this.ctx.profiles.join(','),
                     SEED_PATH: seedPath,
                     USER_NAME: 'hermes',
                     USER_ID: String(runtimeUserId),

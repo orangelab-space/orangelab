@@ -63,13 +63,12 @@ export interface HermesAddon {
     secretFiles?: () => Record<string, pulumi.Input<string>>;
     platforms?: () => Record<string, unknown>;
     plugins?: () => string[];
-    profileConfig?: () => pulumi.Input<Record<string, unknown>>;
     profileRoutes?: () => ProfileRoute[];
     webhookRoutes?: () => Record<string, Record<string, unknown>>;
     /** Cluster endpoints, keyed as they appear in `endpoints.cluster`. */
     endpoints?: () => Record<string, pulumi.Input<string>>;
     serviceAccountName?: () => pulumi.Input<string> | undefined;
-    /** Standing instruction appended to each managed profile's `SOUL.md`. */
+    /** Standing instruction for the launch profile's `SOUL.md`; named profiles stay addon-free. */
     soulFragment?: () => string | undefined;
 }
 
@@ -90,7 +89,6 @@ export interface AddonValues {
     initContainers: InitContainerSpec[];
     mountedFiles: MountedFiles[];
     platforms: Record<string, unknown>;
-    profileConfig: pulumi.Input<Record<string, unknown>>[];
     profileRoutes: ProfileRoute[];
     secretFiles: Record<string, pulumi.Input<string>>;
     serviceAccountName?: pulumi.Input<string>;
@@ -135,9 +133,6 @@ export function collectAddons(
             ];
         }),
         platforms: merge(addons.map(addon => addon.platforms?.() ?? {})),
-        profileConfig: collect(addon =>
-            addon.profileConfig ? [addon.profileConfig()] : [],
-        ),
         profileRoutes: collect(addon => addon.profileRoutes?.() ?? []),
         secretFiles: merge(addons.map(addon => addon.secretFiles?.() ?? {})),
         serviceAccountName: addons

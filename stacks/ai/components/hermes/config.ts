@@ -85,23 +85,18 @@ export class HermesConfig {
     }
 
     /**
-     * Config a named profile shares with the launch profile: plugins, speech, and
-     * addon endpoints. Seeded at creation so later dashboard edits survive.
+     * Config a named profile shares with the launch profile: speech only. Addons
+     * and their plugins/endpoints stay on the launch profile. Seeded at creation
+     * so later dashboard edits survive.
      */
-    profileConfig(
-        plugins: string[],
-        addonParts: pulumi.Input<Record<string, unknown>>[],
-    ): pulumi.Input<string> {
-        const settings: pulumi.Input<Record<string, unknown>>[] = [
-            { plugins: { enabled: plugins } },
-        ];
+    profileConfig(): pulumi.Input<string> {
+        const settings: pulumi.Input<Record<string, unknown>>[] = [];
         const speech = this.args.speech;
         if (speech) {
             settings.push(
                 pulumi.output(speech.url).apply(baseUrl => speechBlocks(speech, baseUrl)),
             );
         }
-        settings.push(...addonParts);
         return pulumi.all(settings).apply(parts =>
             Object.entries(Object.assign({}, ...parts) as Record<string, unknown>)
                 .map(([key, value]) => `${key}\t${JSON.stringify(value)}`)
