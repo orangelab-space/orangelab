@@ -128,9 +128,13 @@ def main() -> None:
     settings = Path(os.environ['MARMOT_SETTINGS'])
     hermes_home = Path(os.environ['HERMES_HOME'])
     seed_settings = Path(os.environ['MARMOT_SETTINGS_SEED'])
+    media = Path(os.environ['MARMOT_MEDIA_PATH'])
 
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(home, 0o700)
+    # The core resolves files_from entries when it starts; create the voice
+    # output directory first so Hermes auto-TTS files are accepted.
+    (media / 'hermes_voice').mkdir(parents=True, exist_ok=True)
 
     existing = has_identity(home)
     if not existing:

@@ -66,6 +66,7 @@ export class Marmot implements HermesAddon {
             `${ctx.dataPath}/workspace`,
             `${ctx.dataPath}/audio_cache`,
             `${ctx.dataPath}/cache/documents`,
+            `${this.mediaPath}/hermes_voice`,
         ];
 
         this.owner = config.require(appName, 'marmot/owner').trim();
@@ -129,6 +130,7 @@ export class Marmot implements HermesAddon {
                     HOME: dataPath,
                     MARMOT_AGENT_BIN: this.bin,
                     MARMOT_HOME: this.home,
+                    MARMOT_MEDIA_PATH: this.mediaPath,
                     MARMOT_OWNER: this.owner,
                     MARMOT_SECRET_PATH: this.secretPath,
                     MARMOT_SETTINGS: this.settings,
@@ -139,6 +141,7 @@ export class Marmot implements HermesAddon {
                 runAsUser: runtimeUserId,
                 volumeMounts: [
                     { mountPath: dataPath },
+                    { name: this.mediaVolume, mountPath: this.mediaPath },
                     { name: this.name, mountPath: this.scriptsPath, readOnly: true },
                     {
                         name: `${this.name}-secret`,
@@ -173,7 +176,11 @@ export class Marmot implements HermesAddon {
      * through via the cleaned `.env`.
      */
     env(): Record<string, pulumi.Input<string> | undefined> {
-        return { TMPDIR: this.mediaPath };
+        return {
+            TMPDIR: this.mediaPath,
+            // Auto-TTS writes under TMPDIR; keep it inside the image's write-safe root.
+            HERMES_WRITE_SAFE_ROOT: `/opt/data:${this.mediaPath}`,
+        };
     }
 
     /** The install and prepare scripts plus deploy-managed settings. */
