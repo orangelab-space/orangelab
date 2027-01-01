@@ -79,6 +79,24 @@ both repositories before you deploy.
 For a new stack, run `pulumi stack init` and set its config, then move the new file with
 `./scripts/config-link.sh --adopt`.
 
+## Changes through pull requests
+
+Protect the default branch of `orangelab-config` so that only you can push and merge. Other
+people and agents can then propose changes without the Pulumi state or the passphrase, by
+editing plain settings in the YAML files on a branch.
+
+- Add or change secrets yourself with `pulumi config set --secret`.
+- If a setting needs new code, merge the code first.
+- Nothing checks an edited file until the next preview, so run one before you deploy.
+
+Merging does not deploy. Pull both repositories, then run this in the folder of each stack
+that changed:
+
+```sh
+pulumi preview
+pulumi up
+```
+
 ## On another machine
 
 Clone both repositories next to each other and link the files. Use `--config-repo <path>`

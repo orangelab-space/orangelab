@@ -9,7 +9,7 @@ Finds the latest upstream version of everything pinned in the `Pulumi.yaml` file
 
 ## Rules
 
-- **Never read or modify `Pulumi.<stack>.yaml` files directly**: only edit `Pulumi.yaml`, `stacks/*/Pulumi.yaml`, component code and docs. Read active stack config with `pulumi config --cwd <dir>` (secrets redacted; never `--show-secrets`, never `pulumi config get` on a secret key).
+- **Never modify `Pulumi.<stack>.yaml` files directly**: only edit `Pulumi.yaml`, `stacks/*/Pulumi.yaml`, component code and docs. Read active stack config with `pulumi config --cwd <dir>` (secrets redacted; never `--show-secrets`, never `pulumi config get` on a secret key).
 - **Pinned only**: check images with a version tag or digest, Helm charts with `<app>:version`, and other pinned versions (CRD URLs, `<app>:<x>Version` keys for CLIs and integrations). Skip Helm charts without `<app>:version`: they float to the latest chart on every deploy and are generally safe. A preview may still show their chart moving; mention it, don't investigate.
 - **Floating image tags** (`:latest`, `:stable`, `:main`, variant tags like `comfyui-boot:cpu`, major-only like `redis:8-alpine`): don't check them, only list them at the end so the user knows which they are.
 - **Holds**: a `# Held at <version>: <reason>` comment above a key means the user upgrades it by hand (e.g. it needs someone on site). Show the latest version in the table as `Held` with the reason, never propose the bump, and suggest a patch within the held line when one exists.

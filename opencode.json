@@ -8,7 +8,6 @@
         { "action": "shell", "resource": "*ssh*", "effect": "ask" },
         { "action": "shell", "resource": "*--show-secrets*", "effect": "ask" },
         { "action": "shell", "resource": "*Pulumi.*.yaml*", "effect": "ask" },
-        { "action": "read", "resource": "*Pulumi.*.yaml*", "effect": "ask" },
         { "action": "edit", "resource": "*Pulumi.*.yaml*", "effect": "ask" }
     ]
 }

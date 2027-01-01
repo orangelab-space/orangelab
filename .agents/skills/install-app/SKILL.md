@@ -23,7 +23,7 @@ Guides the user through installing an OrangeLab application — from discovering
     - `pulumi config get <key>` **always** prints decrypted secrets (and does not have a `--show-secrets` flag). Never run `pulumi config get` on a secret key in agent tool calls.
     - `pulumi config` (full list) and `pulumi stack output` redact secrets unless `--show-secrets` is passed. Never run `--show-secrets` in agent tool calls.
     - When a secret value needs to be generated, copied, or viewed, show the user the exact command (`pulumi config get <app>:<secretKey>` or `pulumi stack output --show-secrets`) to run in their terminal.
-- **Never edit `Pulumi.<stack>.yaml` directly**: Use `pulumi config set` / `pulumi config delete`.
+- **Never edit `Pulumi.<stack>.yaml` directly**: Use `pulumi config set` / `pulumi config delete`. The exception is a pull request against the private config repository, see [`AGENTS.md`](/AGENTS.md).
 - **Confirm before cluster/state changes**: Always ask the user for confirmation before creating Longhorn volumes or running `pulumi up`.
 - **Keep bash commands simple and readable**: In the happy path, run plain, easy-to-follow `pulumi`, `kubectl`, and `curl` commands — avoid inline Python scripts, complex `jq`/`awk` pipelines, or obscure shell one-liners so the user can easily read, understand, and approve every command. Reserve complex commands strictly for debugging if something goes wrong.
 

@@ -97,8 +97,6 @@ path is dead, self-referential, or the target object is created elsewhere.
 **e. Rollback cost** — reversible with a one-line config/spec revert, or does it require
 deleting resources / restoring data? Does it drop or migrate data?
 
-Never read `Pulumi.*.yaml` directly (secrets); use `pulumi config`.
-
 ### 7. Verification
 
 - **Comment/doc-only changes**: If the diff changes no code semantics — markdown, or a
